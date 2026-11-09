@@ -1,0 +1,157 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  PROFESSOR
+  UNIVERSITY_ADMIN
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum MembershipStatus {
+  ACTIVE
+  ENDED
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  ENDED
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+model University {
+  id          String                    @id @default(cuid())
+  name        String
+  status      String                    @default("ACTIVE")
+  users       User[]
+  filieres    Filiere[]
+  invitations AdministrativeInvitation[]
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+}
+
+model User {
+  id                    String                    @id @default(cuid())
+  universityId          String
+  university            University                @relation(fields: [universityId], references: [id])
+  email                 String
+  firstName             String
+  lastName              String
+  role                  UserRole
+  status                UserStatus                @default(INVITED)
+  studentMemberships   StudentFiliereMembership[] @relation("StudentFiliereMembership")
+  validatedMemberships StudentFiliereMembership[] @relation("MembershipValidatedBy")
+  administeredClasses   ClassGroup[]              @relation("ClassProfessorAdmin")
+  enrollments           ClassEnrollment[]
+  createdInvitations    AdministrativeInvitation[] @relation("InvitationCreatedBy")
+  acceptedInvitation    AdministrativeInvitation? @relation("InvitationAcceptedBy")
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
+
+  @@unique([universityId, email])
+  @@index([universityId, role, status])
+}
+
+model Filiere {
+  id          String                    @id @default(cuid())
+  universityId String
+  university  University                @relation(fields: [universityId], references: [id])
+  name        String
+  code        String
+  memberships StudentFiliereMembership[]
+  classes     ClassGroup[]
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+
+  @@unique([universityId, code])
+  @@index([universityId, status])
+  status      String                    @default("ACTIVE")
+}
+
+model StudentFiliereMembership {
+  id            String           @id @default(cuid())
+  studentId     String
+  student       User             @relation("StudentFiliereMembership", fields: [studentId], references: [id])
+  filiereId     String
+  filiere       Filiere          @relation(fields: [filiereId], references: [id])
+  status        MembershipStatus @default(ACTIVE)
+  startedAt     DateTime         @default(now())
+  endedAt       DateTime?
+  reason        String?
+  validatedById String?
+  validatedBy   User?            @relation("MembershipValidatedBy", fields: [validatedById], references: [id])
+
+  @@index([studentId, status])
+  @@index([filiereId, status])
+  @@unique([studentId, filiereId, startedAt])
+}
+
+model ClassGroup {
+  id               String            @id @default(cuid())
+  filiereId        String
+  filiere          Filiere           @relation(fields: [filiereId], references: [id])
+  name             String
+  code             String
+  academicYear     String
+  professorAdminId String
+  professorAdmin   User              @relation("ClassProfessorAdmin", fields: [professorAdminId], references: [id])
+  status           String            @default("ACTIVE")
+  enrollments      ClassEnrollment[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@unique([filiereId, code, academicYear])
+  @@index([professorAdminId, status])
+}
+
+model ClassEnrollment {
+  id           String           @id @default(cuid())
+  classGroupId String
+  classGroup   ClassGroup       @relation(fields: [classGroupId], references: [id])
+  studentId    String
+  student      User             @relation(fields: [studentId], references: [id])
+  status       EnrollmentStatus @default(ACTIVE)
+  enrolledAt   DateTime         @default(now())
+  endedAt      DateTime?
+
+  @@unique([classGroupId, studentId])
+  @@index([studentId, status])
+}
+
+model AdministrativeInvitation {
+  id            String           @id @default(cuid())
+  universityId  String
+  university    University       @relation(fields: [universityId], references: [id])
+  email         String
+  role          UserRole
+  tokenHash     String           @unique
+  status        InvitationStatus @default(PENDING)
+  expiresAt     DateTime
+  acceptedAt    DateTime?
+  acceptedById  String?          @unique
+  acceptedBy    User?            @relation("InvitationAcceptedBy", fields: [acceptedById], references: [id])
+  createdById   String
+  createdBy     User             @relation("InvitationCreatedBy", fields: [createdById], references: [id])
+  createdAt     DateTime         @default(now())
+
+  @@index([universityId, email, status])
+  @@index([expiresAt, status])
+}
