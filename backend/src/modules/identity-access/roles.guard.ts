@@ -32,7 +32,7 @@ export class RolesGuard implements CanActivate {
       throw new UnauthorizedException('Authentication is required');
     }
 
-    if (!requiredRoles.includes(request.user.role)) {
+    if (!request.user.role || !requiredRoles.includes(request.user.role)) {
       throw new ForbiddenException('Insufficient permissions');
     }
 

@@ -25,5 +25,11 @@ Le décorateur `@Roles(...)` décrit les rôles autorisés sur une route et
 ## Limite actuelle
 
 Le guard est prêt, mais le mécanisme de connexion et de validation des tokens
-n'est pas encore branché. La prochaine tranche ajoutera l'adaptateur OIDC/JWT,
-les tokens courts et la rotation des refresh tokens avant toute route sensible.
+n'est pas encore branché sur un fournisseur réel. La vérification OIDC/JWT est
+maintenant préparée avec validation de la signature via JWKS, de l'issuer, de
+l'audience et des claims d'identité.
+
+Le rôle n'est volontairement pas lu depuis le token. Il sera chargé depuis
+PostgreSQL après identification du compte local. Les tokens d'accès doivent
+rester courts ; la rotation des refresh tokens sera traitée avec le fournisseur
+OIDC et ne sera jamais implémentée dans le mobile lui-même.
