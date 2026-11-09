@@ -24,3 +24,9 @@ npm run db:bootstrap-admin
 
 Le script est idempotent : le relancer met à jour le compte identifié par son
 subject OIDC sans créer un doublon.
+
+## Acceptation d'une invitation
+
+`POST /invitations/accept` exige un token OIDC valide et le token d'invitation.
+Le serveur compare l'e-mail OIDC à l'e-mail invité, puis crée le compte et
+marque l'invitation comme acceptée dans une transaction unique.
