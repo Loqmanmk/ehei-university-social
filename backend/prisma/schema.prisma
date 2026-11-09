@@ -53,6 +53,7 @@ model User {
   universityId          String
   university            University                @relation(fields: [universityId], references: [id])
   email                 String
+  oidcSubject           String?                   @unique
   firstName             String
   lastName              String
   role                  UserRole

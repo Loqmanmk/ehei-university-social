@@ -33,3 +33,15 @@ Le rôle n'est volontairement pas lu depuis le token. Il sera chargé depuis
 PostgreSQL après identification du compte local. Les tokens d'accès doivent
 rester courts ; la rotation des refresh tokens sera traitée avec le fournisseur
 OIDC et ne sera jamais implémentée dans le mobile lui-même.
+
+## Première route protégée
+
+`POST /admin/invitations` exige successivement :
+
+1. un Bearer token OIDC valide ;
+2. un compte local actif lié par `oidcSubject` ;
+3. le rôle `UNIVERSITY_ADMIN`.
+
+Le token d'invitation est généré aléatoirement et seul son hash SHA-256 est
+stocké. Le token brut sera transmis par un futur adaptateur d'e-mail et ne sera
+jamais renvoyé par l'API.

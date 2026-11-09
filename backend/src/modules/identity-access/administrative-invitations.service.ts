@@ -1,0 +1,66 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { InvitationStatus, UserRole } from '@prisma/client';
+import { createHash, randomBytes } from 'node:crypto';
+import { PrismaService } from '../../database/prisma.service';
+import { AuthenticatedUser } from './authenticated-user';
+import { CreateAdministrativeInvitationDto } from './dto/create-administrative-invitation.dto';
+
+@Injectable()
+export class AdministrativeInvitationsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async create(
+    actor: AuthenticatedUser,
+    input: CreateAdministrativeInvitationDto,
+  ): Promise<{ id: string; email: string; role: UserRole; expiresAt: Date }> {
+    if (input.role === UserRole.UNIVERSITY_ADMIN) {
+      throw new BadRequestException(
+        'University administrator invitations require a separate workflow',
+      );
+    }
+
+    const email = input.email.trim().toLowerCase();
+    const existingUser = await this.prisma.user.findFirst({
+      where: { universityId: actor.universityId, email },
+      select: { id: true },
+    });
+
+    if (existingUser) {
+      throw new BadRequestException('An account already exists for this email');
+    }
+
+    const pendingInvitation = await this.prisma.administrativeInvitation.findFirst({
+      where: {
+        universityId: actor.universityId,
+        email,
+        status: InvitationStatus.PENDING,
+        expiresAt: { gt: new Date() },
+      },
+      select: { id: true },
+    });
+
+    if (pendingInvitation) {
+      throw new BadRequestException('A pending invitation already exists');
+    }
+
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const rawToken = randomBytes(32).toString('hex');
+    const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+
+    const invitation = await this.prisma.administrativeInvitation.create({
+      data: {
+        universityId: actor.universityId,
+        email,
+        role: input.role,
+        tokenHash,
+        expiresAt,
+        createdById: actor.id,
+      },
+      select: { id: true, email: true, role: true, expiresAt: true },
+    });
+
+    // The raw token will be handed to an email adapter in a later step.
+    void rawToken;
+    return invitation;
+  }
+}

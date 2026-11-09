@@ -1,4 +1,8 @@
 import { Module } from '@nestjs/common';
+import { PrismaModule } from '../../database/prisma.module';
+import { AdministrativeInvitationsController } from './administrative-invitations.controller';
+import { AdministrativeInvitationsService } from './administrative-invitations.service';
+import { LocalUserGuard } from './local-user.guard';
 import { OidcAuthenticationGuard } from './oidc-authentication.guard';
 import { OidcTokenVerifierService } from './oidc-token-verifier.service';
 import { RolesGuard } from './roles.guard';
@@ -7,8 +11,12 @@ import { RolesGuard } from './roles.guard';
   providers: [
     OidcTokenVerifierService,
     OidcAuthenticationGuard,
+    LocalUserGuard,
     RolesGuard,
+    AdministrativeInvitationsService,
   ],
-  exports: [OidcAuthenticationGuard, RolesGuard],
+  controllers: [AdministrativeInvitationsController],
+  imports: [PrismaModule],
+  exports: [OidcAuthenticationGuard, LocalUserGuard, RolesGuard],
 })
 export class IdentityAccessModule {}
