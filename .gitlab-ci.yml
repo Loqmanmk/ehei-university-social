@@ -35,3 +35,29 @@ backend:build:
     - cd backend
     - npm ci --cache .npm --prefer-offline
     - npm run build
+
+frontend:test:
+  image: ghcr.io/cirruslabs/flutter:stable
+  stage: test
+  rules:
+    - changes:
+        - frontend/**/*
+        - .gitlab-ci.yml
+  script:
+    - cd frontend
+    - flutter pub get
+    - flutter analyze
+    - flutter test
+
+frontend:build:
+  image: ghcr.io/cirruslabs/flutter:stable
+  stage: build
+  needs: [frontend:test]
+  rules:
+    - changes:
+        - frontend/**/*
+        - .gitlab-ci.yml
+  script:
+    - cd frontend
+    - flutter pub get
+    - flutter build apk --debug
