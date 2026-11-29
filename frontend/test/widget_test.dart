@@ -1,0 +1,17 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:university_social/main.dart';
+
+void main() {
+  testWidgets('affiche le tableau de bord universitaire', (tester) async {
+    await tester.pumpWidget(const UniversitySocialApp());
+
+    expect(find.text('Bonjour, étudiant 👋'), findsOneWidget);
+    expect(find.text('Mes classes'), findsNothing);
+
+    await tester.tap(find.text('Classes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mes classes'), findsOneWidget);
+    expect(find.text('DevOps'), findsOneWidget);
+  });
+}
