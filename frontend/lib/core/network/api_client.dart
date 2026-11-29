@@ -11,9 +11,9 @@ class ApiClient {
     required AppConfig config,
     SessionStore? sessionStore,
     http.Client? client,
-  })  : _baseUrl = config.apiBaseUrl,
-        _sessionStore = sessionStore ?? const SessionStore(),
-        _client = client ?? http.Client();
+  }) : _baseUrl = config.apiBaseUrl,
+       _sessionStore = sessionStore ?? const SessionStore(),
+       _client = client ?? http.Client();
 
   final String _baseUrl;
   final SessionStore _sessionStore;

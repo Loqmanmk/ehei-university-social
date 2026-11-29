@@ -3,7 +3,8 @@ import 'package:university_social/main.dart';
 
 void main() {
   testWidgets('affiche le tableau de bord universitaire', (tester) async {
-    await tester.pumpWidget(const UniversitySocialApp());
+    await tester.pumpWidget(const UniversitySocialApp(signedIn: true));
+    await tester.pumpAndSettle();
 
     expect(find.text('Bonjour, étudiant 👋'), findsOneWidget);
     expect(find.text('Mes classes'), findsNothing);

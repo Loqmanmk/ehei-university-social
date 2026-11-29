@@ -9,26 +9,26 @@ class AuthConfigurationException implements Exception {
 
 class OidcAuthRepository {
   OidcAuthRepository({
-    required this._config,
+    required this.config,
     SessionStore? sessionStore,
     FlutterAppAuth? appAuth,
-  })  : _sessionStore = sessionStore ?? const SessionStore(),
-        _appAuth = appAuth ?? const FlutterAppAuth();
+  }) : _sessionStore = sessionStore ?? const SessionStore(),
+       _appAuth = appAuth ?? const FlutterAppAuth();
 
-  final AppConfig _config;
+  final AppConfig config;
   final SessionStore _sessionStore;
   final FlutterAppAuth _appAuth;
 
   Future<void> signIn() async {
-    if (!_config.isOidcConfigured) {
+    if (!config.isOidcConfigured) {
       throw const AuthConfigurationException();
     }
 
     final result = await _appAuth.authorizeAndExchangeCode(
       AuthorizationTokenRequest(
-        _config.oidcClientId,
-        _config.oidcRedirectUrl,
-        issuer: _config.oidcIssuer,
+        config.oidcClientId,
+        config.oidcRedirectUrl,
+        issuer: config.oidcIssuer,
         scopes: const ['openid', 'profile', 'email', 'offline_access'],
       ),
     );

@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 
+import 'core/config/app_config.dart';
+import 'core/network/session_store.dart';
+import 'features/auth/oidc_auth_repository.dart';
+
 void main() {
   runApp(const UniversitySocialApp());
 }
 
 class UniversitySocialApp extends StatelessWidget {
-  const UniversitySocialApp({super.key});
+  const UniversitySocialApp({super.key, this.signedIn});
+
+  /// Only used by widget tests to avoid depending on platform secure storage.
+  final bool? signedIn;
 
   @override
   Widget build(BuildContext context) {
@@ -25,13 +32,218 @@ class UniversitySocialApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const HomeShell(),
+      home: AuthGate(initialSignedIn: signedIn),
+    );
+  }
+}
+
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key, this.initialSignedIn});
+
+  final bool? initialSignedIn;
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  late final AppConfig _config = AppConfig.fromEnvironment();
+  late final SessionStore _sessionStore = const SessionStore();
+  late final OidcAuthRepository _authRepository = OidcAuthRepository(
+    config: _config,
+    sessionStore: _sessionStore,
+  );
+  late Future<bool> _sessionFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _sessionFuture = widget.initialSignedIn != null
+        ? Future.value(widget.initialSignedIn!)
+        : _hasSession();
+  }
+
+  Future<bool> _hasSession() async {
+    final token = await _sessionStore.readAccessToken();
+    return token != null && token.isNotEmpty;
+  }
+
+  void _refreshSession() {
+    setState(() => _sessionFuture = _hasSession());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<bool>(
+      future: _sessionFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const _LoadingScreen();
+        }
+        if (snapshot.data == true) {
+          return HomeShell(
+            onSignedOut: _refreshSession,
+            authRepository: _authRepository,
+          );
+        }
+        return LoginPage(
+          config: _config,
+          authRepository: _authRepository,
+          onSignedIn: _refreshSession,
+        );
+      },
+    );
+  }
+}
+
+class _LoadingScreen extends StatelessWidget {
+  const _LoadingScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(body: Center(child: CircularProgressIndicator()));
+  }
+}
+
+class LoginPage extends StatefulWidget {
+  const LoginPage({
+    required this.config,
+    required this.authRepository,
+    required this.onSignedIn,
+    super.key,
+  });
+
+  final AppConfig config;
+  final OidcAuthRepository authRepository;
+  final VoidCallback onSignedIn;
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  bool _isLoading = false;
+  String? _error;
+
+  Future<void> _signIn() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      await widget.authRepository.signIn();
+      if (mounted) widget.onSignedIn();
+    } on AuthConfigurationException {
+      setState(
+        () => _error =
+            'La connexion n’est pas encore configurée pour cet environnement.',
+      );
+    } catch (_) {
+      setState(() => _error = 'Connexion annulée ou impossible. Réessayez.');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(28),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CircleAvatar(
+                    radius: 30,
+                    backgroundColor: colors.primaryContainer,
+                    child: Icon(
+                      Icons.school,
+                      color: colors.onPrimaryContainer,
+                      size: 30,
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  Text(
+                    'Bienvenue sur EHEI Connect',
+                    style: Theme.of(context).textTheme.headlineMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Le fil privé de votre université pour apprendre, échanger et rester connecté à vos classes.',
+                  ),
+                  const SizedBox(height: 28),
+                  Card(
+                    elevation: 0,
+                    color: colors.surfaceContainerHighest,
+                    child: const Padding(
+                      padding: EdgeInsets.all(18),
+                      child: Row(
+                        children: [
+                          Icon(Icons.verified_user_outlined),
+                          SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'Accès sécurisé par le compte de votre université.',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 16),
+                    Text(_error!, style: TextStyle(color: colors.error)),
+                  ],
+                  const SizedBox(height: 28),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _isLoading ? null : _signIn,
+                      icon: _isLoading
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.login),
+                      label: Text(
+                        _isLoading
+                            ? 'Connexion…'
+                            : 'Se connecter avec mon université',
+                      ),
+                    ),
+                  ),
+                  if (!widget.config.isOidcConfigured) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      'Pour le développement local, configurez OIDC_ISSUER_URL et OIDC_CLIENT_ID.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
 
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key});
+  const HomeShell({
+    required this.onSignedOut,
+    required this.authRepository,
+    super.key,
+  });
+
+  final VoidCallback onSignedOut;
+  final OidcAuthRepository authRepository;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -40,10 +252,15 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _selectedIndex = 0;
 
-  static const _pages = <Widget>[
-    FeedPage(),
-    ClassesPage(),
-    ProfilePage(),
+  List<Widget> get _pages => [
+    const FeedPage(),
+    const ClassesPage(),
+    ProfilePage(
+      onSignOut: () async {
+        await widget.authRepository.signOut();
+        widget.onSignedOut();
+      },
+    ),
   ];
 
   @override
@@ -96,16 +313,14 @@ class FeedPage extends StatelessWidget {
                     children: [
                       Text(
                         'Bonjour, étudiant 👋',
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Les nouvelles de votre communauté',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: colors.onSurfaceVariant),
                       ),
                     ],
                   ),
@@ -162,7 +377,8 @@ class FeedPage extends StatelessWidget {
                 author: 'Communauté Frontend',
                 time: 'Hier',
                 title: 'Filière Développement',
-                content: 'Partagez vos ressources React et Flutter avec la classe.',
+                content:
+                    'Partagez vos ressources React et Flutter avec la classe.',
                 icon: Icons.code,
               ),
             ],
@@ -207,7 +423,10 @@ class PostCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(author, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Text(
+                        author,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
                       Text(time, style: Theme.of(context).textTheme.bodySmall),
                     ],
                   ),
@@ -216,7 +435,11 @@ class PostCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 6),
             Text(content),
             const SizedBox(height: 14),
@@ -242,19 +465,39 @@ class ClassesPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Text('Mes classes', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+        Text(
+          'Mes classes',
+          style: Theme.of(context).textTheme.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.w800),
+        ),
         const SizedBox(height: 8),
-        Text('Retrouvez vos espaces pédagogiques.', style: Theme.of(context).textTheme.bodyMedium),
+        Text(
+          'Retrouvez vos espaces pédagogiques.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
         const SizedBox(height: 20),
-        const ClassTile(title: 'DevOps', subtitle: 'Professeur A • 24 étudiants', icon: Icons.cloud_outlined),
-        const ClassTile(title: 'Frontend', subtitle: 'Professeur B • 31 étudiants', icon: Icons.web),
+        const ClassTile(
+          title: 'DevOps',
+          subtitle: 'Professeur A • 24 étudiants',
+          icon: Icons.cloud_outlined,
+        ),
+        const ClassTile(
+          title: 'Frontend',
+          subtitle: 'Professeur B • 31 étudiants',
+          icon: Icons.web,
+        ),
       ],
     );
   }
 }
 
 class ClassTile extends StatelessWidget {
-  const ClassTile({required this.title, required this.subtitle, required this.icon, super.key});
+  const ClassTile({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    super.key,
+  });
 
   final String title;
   final String subtitle;
@@ -276,21 +519,30 @@ class ClassTile extends StatelessWidget {
 }
 
 class ProfilePage extends StatelessWidget {
-  const ProfilePage({super.key});
+  const ProfilePage({required this.onSignOut, super.key});
+
+  final Future<void> Function() onSignOut;
 
   @override
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Text('Mon profil', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+        Text(
+          'Mon profil',
+          style: Theme.of(context).textTheme.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.w800),
+        ),
         const SizedBox(height: 20),
         const Card(
           elevation: 0,
           child: ListTile(
             contentPadding: EdgeInsets.all(18),
             leading: CircleAvatar(radius: 28, child: Icon(Icons.person)),
-            title: Text('Étudiant', style: TextStyle(fontWeight: FontWeight.w700)),
+            title: Text(
+              'Étudiant',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
             subtitle: Text('Filière Développement informatique'),
           ),
         ),
@@ -299,11 +551,29 @@ class ProfilePage extends StatelessWidget {
           elevation: 0,
           child: Column(
             children: [
-              ListTile(leading: Icon(Icons.notifications_outlined), title: Text('Notifications'), trailing: Icon(Icons.chevron_right)),
-              ListTile(leading: Icon(Icons.lock_outline), title: Text('Confidentialité'), trailing: Icon(Icons.chevron_right)),
-              ListTile(leading: Icon(Icons.help_outline), title: Text('Aide'), trailing: Icon(Icons.chevron_right)),
+              ListTile(
+                leading: Icon(Icons.notifications_outlined),
+                title: Text('Notifications'),
+                trailing: Icon(Icons.chevron_right),
+              ),
+              ListTile(
+                leading: Icon(Icons.lock_outline),
+                title: Text('Confidentialité'),
+                trailing: Icon(Icons.chevron_right),
+              ),
+              ListTile(
+                leading: Icon(Icons.help_outline),
+                title: Text('Aide'),
+                trailing: Icon(Icons.chevron_right),
+              ),
             ],
           ),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: onSignOut,
+          icon: const Icon(Icons.logout),
+          label: const Text('Se déconnecter'),
         ),
       ],
     );
