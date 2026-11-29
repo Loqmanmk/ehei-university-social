@@ -24,6 +24,8 @@ class ApiClient {
   Future<http.Response> post(String path, {Object? body}) =>
       _send('POST', path, body: body);
 
+  void close() => _client.close();
+
   Future<http.Response> _send(
     String method,
     String path, {
