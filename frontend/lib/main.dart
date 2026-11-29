@@ -150,15 +150,15 @@ class FeedPage extends StatelessWidget {
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           sliver: SliverList.list(
-            children: const [
-              PostCard(
+            children: [
+              const PostCard(
                 author: 'Professeur DevOps',
                 time: 'Il y a 20 min',
                 title: 'Classe DevOps',
                 content: 'N’oubliez pas le TP Docker de cette semaine.',
                 icon: Icons.cloud_outlined,
               ),
-              PostCard(
+              const PostCard(
                 author: 'Communauté Frontend',
                 time: 'Hier',
                 title: 'Filière Développement',
@@ -295,10 +295,10 @@ class ProfilePage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Card(
+        const Card(
           elevation: 0,
           child: Column(
-            children: const [
+            children: [
               ListTile(leading: Icon(Icons.notifications_outlined), title: Text('Notifications'), trailing: Icon(Icons.chevron_right)),
               ListTile(leading: Icon(Icons.lock_outline), title: Text('Confidentialité'), trailing: Icon(Icons.chevron_right)),
               ListTile(leading: Icon(Icons.help_outline), title: Text('Aide'), trailing: Icon(Icons.chevron_right)),
