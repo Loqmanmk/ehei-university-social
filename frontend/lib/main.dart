@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'core/config/app_config.dart';
+import 'core/network/api_client.dart';
 import 'core/network/session_store.dart';
 import 'features/auth/oidc_auth_repository.dart';
+import 'features/class_feed/class_post.dart';
+import 'features/class_feed/class_posts_repository.dart';
 
 void main() {
   runApp(const UniversitySocialApp());
@@ -49,6 +52,13 @@ class AuthGate extends StatefulWidget {
 class _AuthGateState extends State<AuthGate> {
   late final AppConfig _config = AppConfig.fromEnvironment();
   late final SessionStore _sessionStore = const SessionStore();
+  late final ApiClient _apiClient = ApiClient(
+    config: _config,
+    sessionStore: _sessionStore,
+  );
+  late final ClassPostsRepository _postsRepository = ClassPostsRepository(
+    _apiClient,
+  );
   late final OidcAuthRepository _authRepository = OidcAuthRepository(
     config: _config,
     sessionStore: _sessionStore,
@@ -84,6 +94,8 @@ class _AuthGateState extends State<AuthGate> {
           return HomeShell(
             onSignedOut: _refreshSession,
             authRepository: _authRepository,
+            postsRepository: _postsRepository,
+            classGroupId: _config.defaultClassGroupId,
           );
         }
         return LoginPage(
@@ -239,11 +251,15 @@ class HomeShell extends StatefulWidget {
   const HomeShell({
     required this.onSignedOut,
     required this.authRepository,
+    required this.postsRepository,
+    required this.classGroupId,
     super.key,
   });
 
   final VoidCallback onSignedOut;
   final OidcAuthRepository authRepository;
+  final ClassPostsRepository postsRepository;
+  final String classGroupId;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -253,7 +269,10 @@ class _HomeShellState extends State<HomeShell> {
   int _selectedIndex = 0;
 
   List<Widget> get _pages => [
-    const FeedPage(),
+    FeedPage(
+      postsRepository: widget.postsRepository,
+      classGroupId: widget.classGroupId,
+    ),
     const ClassesPage(),
     ProfilePage(
       onSignOut: () async {
@@ -294,8 +313,38 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
-class FeedPage extends StatelessWidget {
-  const FeedPage({super.key});
+class FeedPage extends StatefulWidget {
+  const FeedPage({
+    required this.postsRepository,
+    required this.classGroupId,
+    super.key,
+  });
+
+  final ClassPostsRepository postsRepository;
+  final String classGroupId;
+
+  @override
+  State<FeedPage> createState() => _FeedPageState();
+}
+
+class _FeedPageState extends State<FeedPage> {
+  late Future<List<ClassPost>>? _postsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _postsFuture = widget.classGroupId.isEmpty
+        ? null
+        : widget.postsRepository.listForClass(widget.classGroupId);
+  }
+
+  Future<void> _reload() async {
+    if (widget.classGroupId.isEmpty) return;
+    setState(() {
+      _postsFuture = widget.postsRepository.listForClass(widget.classGroupId);
+    });
+    await _postsFuture;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -364,28 +413,89 @@ class FeedPage extends StatelessWidget {
         ),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          sliver: SliverList.list(
-            children: [
-              const PostCard(
-                author: 'Professeur DevOps',
-                time: 'Il y a 20 min',
-                title: 'Classe DevOps',
-                content: 'N’oubliez pas le TP Docker de cette semaine.',
-                icon: Icons.cloud_outlined,
-              ),
-              const PostCard(
-                author: 'Communauté Frontend',
-                time: 'Hier',
-                title: 'Filière Développement',
-                content:
-                    'Partagez vos ressources React et Flutter avec la classe.',
-                icon: Icons.code,
-              ),
-            ],
-          ),
+          sliver: SliverToBoxAdapter(child: _buildPosts(context)),
         ),
       ],
     );
+  }
+
+  Widget _buildPosts(BuildContext context) {
+    if (_postsFuture == null) {
+      return const Column(
+        children: [
+          PostCard(
+            author: 'Configuration requise',
+            time: 'Environnement local',
+            title: 'Votre fil de classe arrive ici',
+            content: 'Configurez DEFAULT_CLASS_GROUP_ID pour charger les publications sécurisées de votre classe.',
+            icon: Icons.school_outlined,
+          ),
+        ],
+      );
+    }
+
+    return FutureBuilder<List<ClassPost>>(
+      future: _postsFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
+        if (snapshot.hasError) {
+          return Card(
+            elevation: 0,
+            child: ListTile(
+              leading: const Icon(Icons.cloud_off_outlined),
+              title: const Text('Fil indisponible'),
+              subtitle: const Text('Vérifiez votre connexion puis réessayez.'),
+              trailing: IconButton(
+                onPressed: _reload,
+                icon: const Icon(Icons.refresh),
+                tooltip: 'Réessayer',
+              ),
+            ),
+          );
+        }
+        final posts = snapshot.data ?? const <ClassPost>[];
+        if (posts.isEmpty) {
+          return const Card(
+            elevation: 0,
+            child: ListTile(
+              leading: Icon(Icons.forum_outlined),
+              title: Text('Aucune publication'),
+              subtitle: Text('Soyez le premier à lancer la discussion.'),
+            ),
+          );
+        }
+        return Column(
+          children: posts
+              .map(
+                (post) => PostCard(
+                  author: post.author?.displayName ?? 'Membre de la classe',
+                  time: _relativeTime(post.createdAt),
+                  title: 'Discussion de classe',
+                  content: post.content,
+                  icon: post.author?.role == 'PROFESSOR'
+                      ? Icons.school_outlined
+                      : Icons.person_outline,
+                ),
+              )
+              .toList(growable: false),
+        );
+      },
+    );
+  }
+
+  String _relativeTime(DateTime createdAt) {
+    final age = DateTime.now().difference(createdAt);
+    if (age.inMinutes < 1) return 'À l’instant';
+    if (age.inHours < 1) return 'Il y a ${age.inMinutes} min';
+    if (age.inDays < 1) return 'Il y a ${age.inHours} h';
+    return 'Il y a ${age.inDays} j';
   }
 }
 
