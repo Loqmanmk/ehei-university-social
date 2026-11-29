@@ -1,4 +1,4 @@
-package com.example.university_social
+package com.ehei.universitysocial
 
 import io.flutter.embedding.android.FlutterActivity
 
