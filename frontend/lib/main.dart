@@ -6,6 +6,9 @@ import 'core/network/session_store.dart';
 import 'features/auth/oidc_auth_repository.dart';
 import 'features/class_feed/class_post.dart';
 import 'features/class_feed/class_posts_repository.dart';
+import 'features/messaging/direct_chat_page.dart';
+import 'features/messaging/direct_messaging_repository.dart';
+import 'features/messaging/messaging_realtime_client.dart';
 
 void main() {
   runApp(const UniversitySocialApp());
@@ -59,6 +62,12 @@ class _AuthGateState extends State<AuthGate> {
   late final ClassPostsRepository _postsRepository = ClassPostsRepository(
     _apiClient,
   );
+  late final DirectMessagingRepository _messagingRepository =
+      DirectMessagingRepository(_apiClient);
+  late final MessagingRealtimeClient _realtimeClient = MessagingRealtimeClient(
+    apiBaseUrl: _config.apiBaseUrl,
+    sessionStore: _sessionStore,
+  );
   late final OidcAuthRepository _authRepository = OidcAuthRepository(
     config: _config,
     sessionStore: _sessionStore,
@@ -96,6 +105,9 @@ class _AuthGateState extends State<AuthGate> {
             authRepository: _authRepository,
             postsRepository: _postsRepository,
             classGroupId: _config.defaultClassGroupId,
+            messagingRepository: _messagingRepository,
+            realtimeClient: _realtimeClient,
+            conversationId: _config.defaultConversationId,
           );
         }
         return LoginPage(
@@ -253,6 +265,9 @@ class HomeShell extends StatefulWidget {
     required this.authRepository,
     required this.postsRepository,
     required this.classGroupId,
+    required this.messagingRepository,
+    required this.realtimeClient,
+    required this.conversationId,
     super.key,
   });
 
@@ -260,6 +275,9 @@ class HomeShell extends StatefulWidget {
   final OidcAuthRepository authRepository;
   final ClassPostsRepository postsRepository;
   final String classGroupId;
+  final DirectMessagingRepository messagingRepository;
+  final MessagingRealtimeClient realtimeClient;
+  final String conversationId;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -274,6 +292,11 @@ class _HomeShellState extends State<HomeShell> {
       classGroupId: widget.classGroupId,
     ),
     const ClassesPage(),
+    DirectChatPage(
+      repository: widget.messagingRepository,
+      realtimeClient: widget.realtimeClient,
+      conversationId: widget.conversationId,
+    ),
     ProfilePage(
       onSignOut: () async {
         await widget.authRepository.signOut();
@@ -301,6 +324,11 @@ class _HomeShellState extends State<HomeShell> {
             icon: Icon(Icons.school_outlined),
             selectedIcon: Icon(Icons.school),
             label: 'Classes',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.chat_bubble_outline),
+            selectedIcon: Icon(Icons.chat_bubble),
+            label: 'Messages',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),

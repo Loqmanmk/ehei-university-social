@@ -54,6 +54,8 @@ class MessagingRealtimeClient {
   Stream<RealtimeMessage> get messages => _messagesController.stream;
   Stream<RealtimeStatus> get statuses => _statusController.stream;
 
+  bool get isConnected => _socket?.connected == true;
+
   Future<void> connect() async {
     if (_socket?.connected == true) return;
     final token = await _sessionStore.readAccessToken();

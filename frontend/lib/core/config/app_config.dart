@@ -5,6 +5,7 @@ class AppConfig {
     this.oidcClientId = '',
     this.oidcRedirectUrl = 'com.ehei.universitysocial:/oauthredirect',
     this.defaultClassGroupId = '',
+    this.defaultConversationId = '',
   });
 
   factory AppConfig.fromEnvironment() {
@@ -20,6 +21,7 @@ class AppConfig {
         defaultValue: 'com.ehei.universitysocial:/oauthredirect',
       ),
       defaultClassGroupId: String.fromEnvironment('DEFAULT_CLASS_GROUP_ID'),
+      defaultConversationId: String.fromEnvironment('DEFAULT_CONVERSATION_ID'),
     );
   }
 
@@ -28,6 +30,7 @@ class AppConfig {
   final String oidcClientId;
   final String oidcRedirectUrl;
   final String defaultClassGroupId;
+  final String defaultConversationId;
 
   bool get isOidcConfigured => oidcIssuer.isNotEmpty && oidcClientId.isNotEmpty;
 }

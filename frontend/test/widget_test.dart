@@ -14,5 +14,9 @@ void main() {
 
     expect(find.text('Mes classes'), findsOneWidget);
     expect(find.text('DevOps'), findsOneWidget);
+
+    await tester.tap(find.text('Messages'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('DEFAULT_CONVERSATION_ID'), findsOneWidget);
   });
 }
