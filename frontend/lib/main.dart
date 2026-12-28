@@ -379,6 +379,8 @@ class FeedPage extends StatefulWidget {
 
 class _FeedPageState extends State<FeedPage> {
   late Future<List<ClassPost>>? _postsFuture;
+  final _composerController = TextEditingController();
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -395,6 +397,41 @@ class _FeedPageState extends State<FeedPage> {
       _postsFuture = widget.classGroupId.isEmpty
           ? null
           : widget.postsRepository.listForClass(widget.classGroupId);
+    }
+  }
+
+  @override
+  void dispose() {
+    _composerController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _createPost() async {
+    final content = _composerController.text.trim();
+    if (content.isEmpty || _isSubmitting || widget.classGroupId.isEmpty) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      await widget.postsRepository.create(widget.classGroupId, content);
+      _composerController.clear();
+      await _reload();
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Publication envoyée.')));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Impossible de publier. Vérifiez vos droits et votre connexion.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -473,9 +510,60 @@ class _FeedPageState extends State<FeedPage> {
         ),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          sliver: SliverToBoxAdapter(child: _buildPosts(context)),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              children: [
+                if (widget.classGroupId.isNotEmpty) ...[
+                  _buildComposer(context),
+                  const SizedBox(height: 16),
+                ],
+                _buildPosts(context),
+              ],
+            ),
+          ),
         ),
       ],
+    );
+  }
+
+  Widget _buildComposer(BuildContext context) {
+    return Card(
+      elevation: 0,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 10, 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            const CircleAvatar(child: Icon(Icons.person_outline)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                controller: _composerController,
+                minLines: 1,
+                maxLines: 5,
+                maxLength: 2000,
+                textInputAction: TextInputAction.newline,
+                decoration: const InputDecoration(
+                  hintText: 'Partager avec votre classe…',
+                  border: InputBorder.none,
+                  counterText: '',
+                ),
+                enabled: !_isSubmitting,
+              ),
+            ),
+            IconButton.filled(
+              onPressed: _isSubmitting ? null : _createPost,
+              tooltip: 'Publier',
+              icon: _isSubmitting
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.send),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
