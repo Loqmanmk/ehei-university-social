@@ -297,13 +297,23 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _selectedIndex = 0;
+  late String _selectedClassId = widget.classGroupId;
 
   List<Widget> get _pages => [
     FeedPage(
       postsRepository: widget.postsRepository,
-      classGroupId: widget.classGroupId,
+      classGroupId: _selectedClassId,
     ),
-    ClassesPage(repository: widget.catalogRepository),
+    ClassesPage(
+      repository: widget.catalogRepository,
+      selectedClassId: _selectedClassId,
+      onClassSelected: (classId) {
+        setState(() {
+          _selectedClassId = classId;
+          _selectedIndex = 0;
+        });
+      },
+    ),
     DirectChatPage(
       repository: widget.messagingRepository,
       realtimeClient: widget.realtimeClient,
@@ -376,6 +386,16 @@ class _FeedPageState extends State<FeedPage> {
     _postsFuture = widget.classGroupId.isEmpty
         ? null
         : widget.postsRepository.listForClass(widget.classGroupId);
+  }
+
+  @override
+  void didUpdateWidget(covariant FeedPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.classGroupId != widget.classGroupId) {
+      _postsFuture = widget.classGroupId.isEmpty
+          ? null
+          : widget.postsRepository.listForClass(widget.classGroupId);
+    }
   }
 
   Future<void> _reload() async {
@@ -467,7 +487,7 @@ class _FeedPageState extends State<FeedPage> {
             author: 'Configuration requise',
             time: 'Environnement local',
             title: 'Votre fil de classe arrive ici',
-            content: 'Configurez DEFAULT_CLASS_GROUP_ID pour charger les publications sécurisées de votre classe.',
+            content: 'Sélectionnez une classe dans l’onglet Classes pour charger ses publications sécurisées.',
             icon: Icons.school_outlined,
           ),
         ],
@@ -608,9 +628,16 @@ class PostCard extends StatelessWidget {
 }
 
 class ClassesPage extends StatefulWidget {
-  const ClassesPage({required this.repository, super.key});
+  const ClassesPage({
+    required this.repository,
+    required this.onClassSelected,
+    this.selectedClassId,
+    super.key,
+  });
 
   final UniversityCatalogRepository repository;
+  final String? selectedClassId;
+  final ValueChanged<String> onClassSelected;
 
   @override
   State<ClassesPage> createState() => _ClassesPageState();
@@ -668,6 +695,8 @@ class _ClassesPageState extends State<ClassesPage> {
                       item.academicYear,
                     ].join(' • '),
                     icon: Icons.school_outlined,
+                    selected: item.id == widget.selectedClassId,
+                    onTap: () => widget.onClassSelected(item.id),
                   ),
                 ),
             ],
@@ -720,23 +749,29 @@ class ClassTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.icon,
+    this.selected = false,
+    this.onTap,
     super.key,
   });
 
   final String title;
   final String subtitle;
   final IconData icon;
+  final bool selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       elevation: 0,
       child: ListTile(
+        onTap: onTap,
+        selected: selected,
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
         leading: CircleAvatar(child: Icon(icon)),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_right),
+        trailing: Icon(selected ? Icons.check_circle : Icons.chevron_right),
       ),
     );
   }

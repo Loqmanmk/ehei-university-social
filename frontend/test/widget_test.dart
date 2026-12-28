@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:university_social/main.dart';
 import 'package:university_social/features/university_catalog/university_catalog.dart';
@@ -43,5 +44,21 @@ void main() {
     await tester.tap(find.text('Messages'));
     await tester.pumpAndSettle();
     expect(find.textContaining('DEFAULT_CONVERSATION_ID'), findsOneWidget);
+  });
+
+  testWidgets('sélectionne une classe depuis le catalogue', (tester) async {
+    String? selectedClassId;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ClassesPage(
+          repository: _FakeCatalogRepository(),
+          onClassSelected: (classId) => selectedClassId = classId,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('DevOps'));
+    expect(selectedClassId, 'class-1');
   });
 }
