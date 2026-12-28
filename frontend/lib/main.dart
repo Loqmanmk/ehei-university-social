@@ -6,6 +6,8 @@ import 'core/network/session_store.dart';
 import 'features/auth/oidc_auth_repository.dart';
 import 'features/class_feed/class_post.dart';
 import 'features/class_feed/class_posts_repository.dart';
+import 'features/class_feed/class_comment.dart';
+import 'features/class_feed/class_comments_repository.dart';
 import 'features/messaging/direct_chat_page.dart';
 import 'features/messaging/direct_messaging_repository.dart';
 import 'features/messaging/messaging_realtime_client.dart';
@@ -69,6 +71,8 @@ class _AuthGateState extends State<AuthGate> {
   late final ClassPostsRepository _postsRepository = ClassPostsRepository(
     _apiClient,
   );
+  late final ClassCommentsRepository _commentsRepository =
+      ClassCommentsRepository(_apiClient);
   late final UniversityCatalogRepository _catalogRepository =
       widget.catalogRepository ?? ApiUniversityCatalogRepository(_apiClient);
   late final DirectMessagingRepository _messagingRepository =
@@ -113,6 +117,7 @@ class _AuthGateState extends State<AuthGate> {
             onSignedOut: _refreshSession,
             authRepository: _authRepository,
             postsRepository: _postsRepository,
+            commentsRepository: _commentsRepository,
             classGroupId: _config.defaultClassGroupId,
             messagingRepository: _messagingRepository,
             catalogRepository: _catalogRepository,
@@ -274,6 +279,7 @@ class HomeShell extends StatefulWidget {
     required this.onSignedOut,
     required this.authRepository,
     required this.postsRepository,
+    required this.commentsRepository,
     required this.classGroupId,
     required this.messagingRepository,
     required this.realtimeClient,
@@ -285,6 +291,7 @@ class HomeShell extends StatefulWidget {
   final VoidCallback onSignedOut;
   final OidcAuthRepository authRepository;
   final ClassPostsRepository postsRepository;
+  final ClassCommentsRepository commentsRepository;
   final String classGroupId;
   final DirectMessagingRepository messagingRepository;
   final MessagingRealtimeClient realtimeClient;
@@ -302,6 +309,7 @@ class _HomeShellState extends State<HomeShell> {
   List<Widget> get _pages => [
     FeedPage(
       postsRepository: widget.postsRepository,
+      commentsRepository: widget.commentsRepository,
       classGroupId: _selectedClassId,
     ),
     ClassesPage(
@@ -366,11 +374,13 @@ class _HomeShellState extends State<HomeShell> {
 class FeedPage extends StatefulWidget {
   const FeedPage({
     required this.postsRepository,
+    required this.commentsRepository,
     required this.classGroupId,
     super.key,
   });
 
   final ClassPostsRepository postsRepository;
+  final ClassCommentsRepository commentsRepository;
   final String classGroupId;
 
   @override
@@ -472,6 +482,19 @@ class _FeedPageState extends State<FeedPage> {
         );
       }
     }
+  }
+
+  Future<void> _openComments(ClassPost post) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => CommentsSheet(
+        classGroupId: widget.classGroupId,
+        post: post,
+        repository: widget.commentsRepository,
+      ),
+    );
   }
 
   Future<void> _reload() async {
@@ -670,6 +693,7 @@ class _FeedPageState extends State<FeedPage> {
                       ? Icons.school_outlined
                       : Icons.person_outline,
                   onDelete: post.canDelete ? () => _confirmDelete(post) : null,
+                  onReply: () => _openComments(post),
                 ),
               )
               .toList(growable: false),
@@ -695,6 +719,7 @@ class PostCard extends StatelessWidget {
     required this.content,
     required this.icon,
     this.onDelete,
+    this.onReply,
     super.key,
   });
 
@@ -704,6 +729,7 @@ class PostCard extends StatelessWidget {
   final String content;
   final IconData icon;
   final VoidCallback? onDelete;
+  final VoidCallback? onReply;
 
   @override
   Widget build(BuildContext context) {
@@ -752,12 +778,218 @@ class PostCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(content),
             const SizedBox(height: 14),
-            const Row(
-              children: [
-                Icon(Icons.chat_bubble_outline, size: 19),
-                SizedBox(width: 6),
-                Text('Répondre'),
-              ],
+            InkWell(
+              onTap: onReply,
+              borderRadius: BorderRadius.circular(8),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.chat_bubble_outline, size: 19),
+                    SizedBox(width: 6),
+                    Text('Répondre'),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class CommentsSheet extends StatefulWidget {
+  const CommentsSheet({
+    required this.classGroupId,
+    required this.post,
+    required this.repository,
+    super.key,
+  });
+
+  final String classGroupId;
+  final ClassPost post;
+  final ClassCommentsRepository repository;
+
+  @override
+  State<CommentsSheet> createState() => _CommentsSheetState();
+}
+
+class _CommentsSheetState extends State<CommentsSheet> {
+  late Future<List<ClassComment>> _commentsFuture;
+  final _controller = TextEditingController();
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _commentsFuture = _loadComments();
+  }
+
+  Future<List<ClassComment>> _loadComments() =>
+      widget.repository.listForPost(widget.classGroupId, widget.post.id);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reload() async {
+    setState(() => _commentsFuture = _loadComments());
+    await _commentsFuture;
+  }
+
+  Future<void> _submit() async {
+    final content = _controller.text.trim();
+    if (content.isEmpty || _isSubmitting) return;
+    setState(() => _isSubmitting = true);
+    try {
+      await widget.repository.create(
+        widget.classGroupId,
+        widget.post.id,
+        content,
+      );
+      _controller.clear();
+      await _reload();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Impossible d’envoyer la réponse.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  Future<void> _delete(ClassComment comment) async {
+    try {
+      await widget.repository.delete(
+        widget.classGroupId,
+        widget.post.id,
+        comment.id,
+      );
+      await _reload();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Impossible de supprimer la réponse.')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * .72,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 12, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Réponses',
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close),
+                    tooltip: 'Fermer',
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: FutureBuilder<List<ClassComment>>(
+                future: _commentsFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: TextButton.icon(
+                        onPressed: _reload,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Recharger les réponses'),
+                      ),
+                    );
+                  }
+                  final comments = snapshot.data ?? const <ClassComment>[];
+                  if (comments.isEmpty) {
+                    return const Center(
+                      child: Text('Aucune réponse. Lancez la discussion !'),
+                    );
+                  }
+                  return ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    itemCount: comments.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final comment = comments[index];
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const CircleAvatar(
+                          child: Icon(Icons.person_outline),
+                        ),
+                        title: Text(
+                          comment.author.displayName,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(comment.content),
+                        trailing: comment.canDelete
+                            ? IconButton(
+                                onPressed: () => _delete(comment),
+                                icon: const Icon(Icons.delete_outline),
+                                tooltip: 'Supprimer',
+                              )
+                            : null,
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 10, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      maxLength: 2000,
+                      minLines: 1,
+                      maxLines: 4,
+                      decoration: const InputDecoration(
+                        hintText: 'Écrire une réponse…',
+                        counterText: '',
+                      ),
+                      enabled: !_isSubmitting,
+                    ),
+                  ),
+                  IconButton.filled(
+                    onPressed: _isSubmitting ? null : _submit,
+                    tooltip: 'Envoyer',
+                    icon: _isSubmitting
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.send),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
