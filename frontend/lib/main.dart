@@ -9,16 +9,19 @@ import 'features/class_feed/class_posts_repository.dart';
 import 'features/messaging/direct_chat_page.dart';
 import 'features/messaging/direct_messaging_repository.dart';
 import 'features/messaging/messaging_realtime_client.dart';
+import 'features/university_catalog/university_catalog_repository.dart';
+import 'features/university_catalog/university_catalog.dart';
 
 void main() {
   runApp(const UniversitySocialApp());
 }
 
 class UniversitySocialApp extends StatelessWidget {
-  const UniversitySocialApp({super.key, this.signedIn});
+  const UniversitySocialApp({super.key, this.signedIn, this.catalogRepository});
 
   /// Only used by widget tests to avoid depending on platform secure storage.
   final bool? signedIn;
+  final UniversityCatalogRepository? catalogRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -38,15 +41,19 @@ class UniversitySocialApp extends StatelessWidget {
           ),
         ),
       ),
-      home: AuthGate(initialSignedIn: signedIn),
+      home: AuthGate(
+        initialSignedIn: signedIn,
+        catalogRepository: catalogRepository,
+      ),
     );
   }
 }
 
 class AuthGate extends StatefulWidget {
-  const AuthGate({super.key, this.initialSignedIn});
+  const AuthGate({super.key, this.initialSignedIn, this.catalogRepository});
 
   final bool? initialSignedIn;
+  final UniversityCatalogRepository? catalogRepository;
 
   @override
   State<AuthGate> createState() => _AuthGateState();
@@ -62,6 +69,8 @@ class _AuthGateState extends State<AuthGate> {
   late final ClassPostsRepository _postsRepository = ClassPostsRepository(
     _apiClient,
   );
+  late final UniversityCatalogRepository _catalogRepository =
+      widget.catalogRepository ?? ApiUniversityCatalogRepository(_apiClient);
   late final DirectMessagingRepository _messagingRepository =
       DirectMessagingRepository(_apiClient);
   late final MessagingRealtimeClient _realtimeClient = MessagingRealtimeClient(
@@ -106,6 +115,7 @@ class _AuthGateState extends State<AuthGate> {
             postsRepository: _postsRepository,
             classGroupId: _config.defaultClassGroupId,
             messagingRepository: _messagingRepository,
+            catalogRepository: _catalogRepository,
             realtimeClient: _realtimeClient,
             conversationId: _config.defaultConversationId,
           );
@@ -267,6 +277,7 @@ class HomeShell extends StatefulWidget {
     required this.classGroupId,
     required this.messagingRepository,
     required this.realtimeClient,
+    required this.catalogRepository,
     required this.conversationId,
     super.key,
   });
@@ -277,6 +288,7 @@ class HomeShell extends StatefulWidget {
   final String classGroupId;
   final DirectMessagingRepository messagingRepository;
   final MessagingRealtimeClient realtimeClient;
+  final UniversityCatalogRepository catalogRepository;
   final String conversationId;
 
   @override
@@ -291,7 +303,7 @@ class _HomeShellState extends State<HomeShell> {
       postsRepository: widget.postsRepository,
       classGroupId: widget.classGroupId,
     ),
-    const ClassesPage(),
+    ClassesPage(repository: widget.catalogRepository),
     DirectChatPage(
       repository: widget.messagingRepository,
       realtimeClient: widget.realtimeClient,
@@ -595,36 +607,110 @@ class PostCard extends StatelessWidget {
   }
 }
 
-class ClassesPage extends StatelessWidget {
-  const ClassesPage({super.key});
+class ClassesPage extends StatefulWidget {
+  const ClassesPage({required this.repository, super.key});
+
+  final UniversityCatalogRepository repository;
+
+  @override
+  State<ClassesPage> createState() => _ClassesPageState();
+}
+
+class _ClassesPageState extends State<ClassesPage> {
+  late Future<List<UniversityClass>> _classesFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _classesFuture = widget.repository.listClasses();
+  }
+
+  Future<void> _reload() async {
+    setState(() => _classesFuture = widget.repository.listClasses());
+    await _classesFuture;
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Text(
-          'Mes classes',
-          style: Theme.of(context).textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w800),
+    return RefreshIndicator(
+      onRefresh: _reload,
+      child: FutureBuilder<List<UniversityClass>>(
+        future: _classesFuture,
+        builder: (context, snapshot) {
+          final classes = snapshot.data ?? const <UniversityClass>[];
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text(
+                'Mes classes',
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Retrouvez vos espaces pédagogiques.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 20),
+              if (snapshot.connectionState == ConnectionState.waiting)
+                const Center(child: CircularProgressIndicator())
+              else if (snapshot.hasError)
+                _CatalogError(onRetry: _reload)
+              else if (classes.isEmpty)
+                const _EmptyCatalog()
+              else
+                ...classes.map(
+                  (item) => ClassTile(
+                    title: item.name,
+                    subtitle: [
+                      if (item.filiereName != null) item.filiereName!,
+                      if (item.professorName != null) item.professorName!,
+                      item.academicYear,
+                    ].join(' • '),
+                    icon: Icons.school_outlined,
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _CatalogError extends StatelessWidget {
+  const _CatalogError({required this.onRetry});
+
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.cloud_off_outlined),
+        title: const Text('Impossible de charger vos classes'),
+        subtitle: const Text('Vérifiez votre connexion puis réessayez.'),
+        trailing: IconButton(
+          onPressed: onRetry,
+          icon: const Icon(Icons.refresh),
+          tooltip: 'Réessayer',
         ),
-        const SizedBox(height: 8),
-        Text(
-          'Retrouvez vos espaces pédagogiques.',
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        const SizedBox(height: 20),
-        const ClassTile(
-          title: 'DevOps',
-          subtitle: 'Professeur A • 24 étudiants',
-          icon: Icons.cloud_outlined,
-        ),
-        const ClassTile(
-          title: 'Frontend',
-          subtitle: 'Professeur B • 31 étudiants',
-          icon: Icons.web,
-        ),
-      ],
+      ),
+    );
+  }
+}
+
+class _EmptyCatalog extends StatelessWidget {
+  const _EmptyCatalog();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Card(
+      child: ListTile(
+        leading: Icon(Icons.school_outlined),
+        title: Text('Aucune classe pour le moment'),
+        subtitle: Text('Votre administration vous ajoutera à une classe.'),
+      ),
     );
   }
 }

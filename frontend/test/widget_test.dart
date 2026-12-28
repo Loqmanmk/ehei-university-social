@@ -1,9 +1,34 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:university_social/main.dart';
+import 'package:university_social/features/university_catalog/university_catalog.dart';
+import 'package:university_social/features/university_catalog/university_catalog_repository.dart';
+
+class _FakeCatalogRepository implements UniversityCatalogRepository {
+  @override
+  Future<List<UniversityFiliere>> listFilieres() async => const [];
+
+  @override
+  Future<List<UniversityClass>> listClasses() async => const [
+    UniversityClass(
+      id: 'class-1',
+      name: 'DevOps',
+      code: 'DEVOPS',
+      academicYear: '2025-2026',
+      filiereId: 'filiere-1',
+      filiereName: 'Informatique',
+      professorName: 'Professeur A',
+    ),
+  ];
+}
 
 void main() {
   testWidgets('affiche le tableau de bord universitaire', (tester) async {
-    await tester.pumpWidget(const UniversitySocialApp(signedIn: true));
+    await tester.pumpWidget(
+      UniversitySocialApp(
+        signedIn: true,
+        catalogRepository: _FakeCatalogRepository(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Bonjour, étudiant 👋'), findsOneWidget);
