@@ -5,6 +5,7 @@ class ClassPost {
     required this.createdAt,
     this.classGroupId,
     this.author,
+    this.canDelete = false,
   });
 
   factory ClassPost.fromJson(Map<String, dynamic> json) {
@@ -16,6 +17,7 @@ class ClassPost {
       author: json['author'] is Map<String, dynamic>
           ? ClassPostAuthor.fromJson(json['author'] as Map<String, dynamic>)
           : null,
+      canDelete: json['canDelete'] as bool? ?? false,
     );
   }
 
@@ -24,6 +26,7 @@ class ClassPost {
   final DateTime createdAt;
   final String? classGroupId;
   final ClassPostAuthor? author;
+  final bool canDelete;
 
   static String _requiredString(Map<String, dynamic> json, String key) {
     final value = json[key];

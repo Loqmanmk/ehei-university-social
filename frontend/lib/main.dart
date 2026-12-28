@@ -435,6 +435,45 @@ class _FeedPageState extends State<FeedPage> {
     }
   }
 
+  Future<void> _confirmDelete(ClassPost post) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Supprimer la publication ?'),
+        content: const Text(
+          'La publication sera masquée pour tous les membres de la classe.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+    if (shouldDelete != true || !mounted) return;
+
+    try {
+      await widget.postsRepository.delete(widget.classGroupId, post.id);
+      await _reload();
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Publication supprimée.')));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Suppression impossible.')),
+        );
+      }
+    }
+  }
+
   Future<void> _reload() async {
     if (widget.classGroupId.isEmpty) return;
     setState(() {
@@ -630,6 +669,7 @@ class _FeedPageState extends State<FeedPage> {
                   icon: post.author?.role == 'PROFESSOR'
                       ? Icons.school_outlined
                       : Icons.person_outline,
+                  onDelete: post.canDelete ? () => _confirmDelete(post) : null,
                 ),
               )
               .toList(growable: false),
@@ -654,6 +694,7 @@ class PostCard extends StatelessWidget {
     required this.title,
     required this.content,
     required this.icon,
+    this.onDelete,
     super.key,
   });
 
@@ -662,6 +703,7 @@ class PostCard extends StatelessWidget {
   final String title;
   final String content;
   final IconData icon;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -689,7 +731,16 @@ class PostCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.more_horiz),
+                if (onDelete != null)
+                  PopupMenuButton<String>(
+                    tooltip: 'Actions',
+                    onSelected: (value) {
+                      if (value == 'delete') onDelete!();
+                    },
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(value: 'delete', child: Text('Supprimer')),
+                    ],
+                  ),
               ],
             ),
             const SizedBox(height: 16),

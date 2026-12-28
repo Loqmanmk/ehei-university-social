@@ -25,4 +25,8 @@ class ClassPostsRepository {
       body: {'content': content},
     );
   }
+
+  Future<void> delete(String classGroupId, String postId) async {
+    await _apiClient.delete('/classes/$classGroupId/posts/$postId');
+  }
 }

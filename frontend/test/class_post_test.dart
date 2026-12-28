@@ -20,6 +20,17 @@ void main() {
     expect(post.author?.role, 'PROFESSOR');
   });
 
+  test('keeps the server-authorized deletion flag', () {
+    final post = ClassPost.fromJson({
+      'id': 'post-1',
+      'content': 'Annonce importante',
+      'createdAt': '2026-01-01T10:00:00Z',
+      'canDelete': true,
+    });
+
+    expect(post.canDelete, isTrue);
+  });
+
   test('rejects malformed posts instead of creating unsafe UI state', () {
     expect(
       () => ClassPost.fromJson({'id': 'post-1', 'content': 'incomplete'}),
