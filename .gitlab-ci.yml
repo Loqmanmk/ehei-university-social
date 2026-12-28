@@ -61,3 +61,22 @@ frontend:build:
     - cd frontend
     - flutter pub get
     - flutter build apk --debug
+
+frontend:android-release:
+  image: ghcr.io/cirruslabs/flutter:stable
+  stage: build
+  needs: [frontend:test]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ANDROID_KEYSTORE_BASE64'
+  script:
+    - test -n "$ANDROID_KEYSTORE_BASE64"
+    - cd frontend
+    - echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/upload-keystore.jks
+    - export ANDROID_KEYSTORE_PATH="$CI_PROJECT_DIR/frontend/android/upload-keystore.jks"
+    - flutter pub get
+    - flutter build appbundle --release --dart-define=API_BASE_URL="$PRODUCTION_API_BASE_URL" --dart-define=OIDC_ISSUER_URL="$PRODUCTION_OIDC_ISSUER_URL" --dart-define=OIDC_CLIENT_ID="$PRODUCTION_OIDC_CLIENT_ID"
+    - rm -f android/upload-keystore.jks
+  artifacts:
+    expire_in: 7 days
+    paths:
+      - frontend/build/app/outputs/bundle/release/app-release.aab
