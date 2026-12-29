@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'core/config/app_config.dart';
@@ -11,6 +13,8 @@ import 'features/class_feed/class_comments_repository.dart';
 import 'features/messaging/direct_chat_page.dart';
 import 'features/messaging/direct_messaging_repository.dart';
 import 'features/messaging/messaging_realtime_client.dart';
+import 'features/notifications/device_token_repository.dart';
+import 'features/notifications/push_notification_service.dart';
 import 'features/university_catalog/university_catalog_repository.dart';
 import 'features/university_catalog/university_catalog.dart';
 
@@ -75,6 +79,8 @@ class _AuthGateState extends State<AuthGate> {
       ClassCommentsRepository(_apiClient);
   late final UniversityCatalogRepository _catalogRepository =
       widget.catalogRepository ?? ApiUniversityCatalogRepository(_apiClient);
+  late final PushNotificationService _pushNotificationService =
+      PushNotificationService(DeviceTokenRepository(_apiClient));
   late final DirectMessagingRepository _messagingRepository =
       DirectMessagingRepository(_apiClient);
   late final MessagingRealtimeClient _realtimeClient = MessagingRealtimeClient(
@@ -121,6 +127,8 @@ class _AuthGateState extends State<AuthGate> {
             classGroupId: _config.defaultClassGroupId,
             messagingRepository: _messagingRepository,
             catalogRepository: _catalogRepository,
+            pushNotificationService: _pushNotificationService,
+            enablePushNotifications: widget.initialSignedIn == null,
             realtimeClient: _realtimeClient,
             conversationId: _config.defaultConversationId,
           );
@@ -284,6 +292,8 @@ class HomeShell extends StatefulWidget {
     required this.messagingRepository,
     required this.realtimeClient,
     required this.catalogRepository,
+    required this.pushNotificationService,
+    required this.enablePushNotifications,
     required this.conversationId,
     super.key,
   });
@@ -296,6 +306,8 @@ class HomeShell extends StatefulWidget {
   final DirectMessagingRepository messagingRepository;
   final MessagingRealtimeClient realtimeClient;
   final UniversityCatalogRepository catalogRepository;
+  final PushNotificationService pushNotificationService;
+  final bool enablePushNotifications;
   final String conversationId;
 
   @override
@@ -305,6 +317,14 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _selectedIndex = 0;
   late String _selectedClassId = widget.classGroupId;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.enablePushNotifications) {
+      unawaited(widget.pushNotificationService.initialize());
+    }
+  }
 
   List<Widget> get _pages => [
     FeedPage(
@@ -329,6 +349,7 @@ class _HomeShellState extends State<HomeShell> {
     ),
     ProfilePage(
       onSignOut: () async {
+        await widget.pushNotificationService.dispose();
         await widget.authRepository.signOut();
         widget.onSignedOut();
       },

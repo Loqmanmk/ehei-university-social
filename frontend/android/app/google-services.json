@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "793164675123",
+    "project_id": "ehei-university-social",
+    "storage_bucket": "ehei-university-social.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:793164675123:android:88d0cc04867c4f66714b46",
+        "android_client_info": {
+          "package_name": "com.ehei.universitysocial"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCq4fCLhYOkT9S3pEuJCJhzxpzNO7sVkyU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
