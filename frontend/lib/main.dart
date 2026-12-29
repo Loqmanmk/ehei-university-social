@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'core/config/app_config.dart';
 import 'core/network/api_client.dart';
 import 'core/network/session_store.dart';
+import 'features/admin_dashboard/admin_dashboard_page.dart';
+import 'features/admin_dashboard/admin_dashboard_repository.dart';
 import 'features/auth/oidc_auth_repository.dart';
 import 'features/class_feed/class_post.dart';
 import 'features/class_feed/class_posts_repository.dart';
@@ -83,6 +85,8 @@ class _AuthGateState extends State<AuthGate> {
       PushNotificationService(DeviceTokenRepository(_apiClient));
   late final DirectMessagingRepository _messagingRepository =
       DirectMessagingRepository(_apiClient);
+  late final AdminDashboardRepository _adminDashboardRepository =
+      ApiAdminDashboardRepository(_apiClient);
   late final MessagingRealtimeClient _realtimeClient = MessagingRealtimeClient(
     apiBaseUrl: _config.apiBaseUrl,
     sessionStore: _sessionStore,
@@ -131,6 +135,7 @@ class _AuthGateState extends State<AuthGate> {
             enablePushNotifications: widget.initialSignedIn == null,
             realtimeClient: _realtimeClient,
             conversationId: _config.defaultConversationId,
+            adminDashboardRepository: _adminDashboardRepository,
           );
         }
         return LoginPage(
@@ -295,6 +300,7 @@ class HomeShell extends StatefulWidget {
     required this.pushNotificationService,
     required this.enablePushNotifications,
     required this.conversationId,
+    required this.adminDashboardRepository,
     super.key,
   });
 
@@ -309,6 +315,7 @@ class HomeShell extends StatefulWidget {
   final PushNotificationService pushNotificationService;
   final bool enablePushNotifications;
   final String conversationId;
+  final AdminDashboardRepository adminDashboardRepository;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -348,6 +355,14 @@ class _HomeShellState extends State<HomeShell> {
       conversationId: widget.conversationId,
     ),
     ProfilePage(
+      onOpenAdminDashboard: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                AdminDashboardPage(repository: widget.adminDashboardRepository),
+          ),
+        );
+      },
       onSignOut: () async {
         await widget.pushNotificationService.dispose();
         await widget.authRepository.signOut();
@@ -1170,9 +1185,14 @@ class ClassTile extends StatelessWidget {
 }
 
 class ProfilePage extends StatelessWidget {
-  const ProfilePage({required this.onSignOut, super.key});
+  const ProfilePage({
+    required this.onSignOut,
+    this.onOpenAdminDashboard,
+    super.key,
+  });
 
   final Future<void> Function() onSignOut;
+  final VoidCallback? onOpenAdminDashboard;
 
   @override
   Widget build(BuildContext context) {
@@ -1218,6 +1238,17 @@ class ProfilePage extends StatelessWidget {
                 trailing: Icon(Icons.chevron_right),
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          elevation: 0,
+          child: ListTile(
+            onTap: onOpenAdminDashboard,
+            leading: const Icon(Icons.dashboard_outlined),
+            title: const Text('Espace administration'),
+            subtitle: const Text('Consulter les statistiques de l’université'),
+            trailing: const Icon(Icons.chevron_right),
           ),
         ),
         const SizedBox(height: 12),
