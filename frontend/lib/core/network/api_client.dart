@@ -24,6 +24,9 @@ class ApiClient {
   Future<http.Response> post(String path, {Object? body}) =>
       _send('POST', path, body: body);
 
+  Future<http.Response> patch(String path, {Object? body}) =>
+      _send('PATCH', path, body: body);
+
   Future<http.Response> delete(String path, {Object? body}) =>
       _send('DELETE', path, body: body);
 

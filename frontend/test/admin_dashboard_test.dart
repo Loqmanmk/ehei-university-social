@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:university_social/features/admin_dashboard/admin_dashboard.dart';
 import 'package:university_social/features/admin_dashboard/admin_dashboard_page.dart';
 import 'package:university_social/features/admin_dashboard/admin_dashboard_repository.dart';
+import 'package:university_social/features/university_management/university_management.dart';
+import 'package:university_social/features/university_management/university_management_repository.dart';
 
 class _FakeAdminDashboardRepository implements AdminDashboardRepository {
   @override
@@ -21,11 +23,28 @@ class _FakeAdminDashboardRepository implements AdminDashboardRepository {
   );
 }
 
+class _FakeUniversityManagementRepository
+    implements UniversityManagementRepository {
+  @override
+  Future<UniversityProfile> load() async => const UniversityProfile(
+    id: 'university-1',
+    name: 'EHEI University',
+    status: 'ACTIVE',
+  );
+
+  @override
+  Future<UniversityProfile> updateName(String name) async =>
+      UniversityProfile(id: 'university-1', name: name, status: 'ACTIVE');
+}
+
 void main() {
   testWidgets('renders administrator dashboard statistics', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: AdminDashboardPage(repository: _FakeAdminDashboardRepository()),
+        home: AdminDashboardPage(
+          repository: _FakeAdminDashboardRepository(),
+          universityRepository: _FakeUniversityManagementRepository(),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -34,6 +53,11 @@ void main() {
     expect(find.text('120'), findsOneWidget);
     expect(find.text('Étudiants'), findsOneWidget);
     expect(find.text('Filières actives'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Aucune invitation récente'),
+      500,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Aucune invitation récente'), findsOneWidget);
   });
 }

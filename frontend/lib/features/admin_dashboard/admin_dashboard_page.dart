@@ -3,11 +3,18 @@ import 'package:flutter/material.dart';
 import '../../core/network/api_exception.dart';
 import 'admin_dashboard.dart';
 import 'admin_dashboard_repository.dart';
+import '../university_management/university_management_page.dart';
+import '../university_management/university_management_repository.dart';
 
 class AdminDashboardPage extends StatefulWidget {
-  const AdminDashboardPage({required this.repository, super.key});
+  const AdminDashboardPage({
+    required this.repository,
+    required this.universityRepository,
+    super.key,
+  });
 
   final AdminDashboardRepository repository;
+  final UniversityManagementRepository universityRepository;
 
   @override
   State<AdminDashboardPage> createState() => _AdminDashboardPageState();
@@ -50,7 +57,10 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             }
             final dashboard = snapshot.data;
             if (dashboard == null) return const _DashboardError();
-            return _DashboardContent(dashboard: dashboard);
+            return _DashboardContent(
+              dashboard: dashboard,
+              universityRepository: widget.universityRepository,
+            );
           },
         ),
       ),
@@ -59,9 +69,13 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 }
 
 class _DashboardContent extends StatelessWidget {
-  const _DashboardContent({required this.dashboard});
+  const _DashboardContent({
+    required this.dashboard,
+    required this.universityRepository,
+  });
 
   final AdminDashboard dashboard;
+  final UniversityManagementRepository universityRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -79,6 +93,19 @@ class _DashboardContent extends StatelessWidget {
         Text(
           'Vue d’ensemble de votre université',
           style: Theme.of(context).textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 20),
+        OutlinedButton.icon(
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    UniversityManagementPage(repository: universityRepository),
+              ),
+            );
+          },
+          icon: const Icon(Icons.edit_outlined),
+          label: const Text('Gérer les informations de l’université'),
         ),
         const SizedBox(height: 20),
         LayoutBuilder(

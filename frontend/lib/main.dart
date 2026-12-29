@@ -19,6 +19,7 @@ import 'features/notifications/device_token_repository.dart';
 import 'features/notifications/push_notification_service.dart';
 import 'features/university_catalog/university_catalog_repository.dart';
 import 'features/university_catalog/university_catalog.dart';
+import 'features/university_management/university_management_repository.dart';
 
 void main() {
   runApp(const UniversitySocialApp());
@@ -87,6 +88,8 @@ class _AuthGateState extends State<AuthGate> {
       DirectMessagingRepository(_apiClient);
   late final AdminDashboardRepository _adminDashboardRepository =
       ApiAdminDashboardRepository(_apiClient);
+  late final UniversityManagementRepository _universityManagementRepository =
+      ApiUniversityManagementRepository(_apiClient);
   late final MessagingRealtimeClient _realtimeClient = MessagingRealtimeClient(
     apiBaseUrl: _config.apiBaseUrl,
     sessionStore: _sessionStore,
@@ -136,6 +139,7 @@ class _AuthGateState extends State<AuthGate> {
             realtimeClient: _realtimeClient,
             conversationId: _config.defaultConversationId,
             adminDashboardRepository: _adminDashboardRepository,
+            universityManagementRepository: _universityManagementRepository,
           );
         }
         return LoginPage(
@@ -301,6 +305,7 @@ class HomeShell extends StatefulWidget {
     required this.enablePushNotifications,
     required this.conversationId,
     required this.adminDashboardRepository,
+    required this.universityManagementRepository,
     super.key,
   });
 
@@ -316,6 +321,7 @@ class HomeShell extends StatefulWidget {
   final bool enablePushNotifications;
   final String conversationId;
   final AdminDashboardRepository adminDashboardRepository;
+  final UniversityManagementRepository universityManagementRepository;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -358,8 +364,10 @@ class _HomeShellState extends State<HomeShell> {
       onOpenAdminDashboard: () {
         Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) =>
-                AdminDashboardPage(repository: widget.adminDashboardRepository),
+            builder: (_) => AdminDashboardPage(
+              repository: widget.adminDashboardRepository,
+              universityRepository: widget.universityManagementRepository,
+            ),
           ),
         );
       },
