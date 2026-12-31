@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InvitationStatus, UserRole } from '@prisma/client';
 import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../../database/prisma.service';
@@ -62,5 +62,42 @@ export class AdministrativeInvitationsService {
     // The raw token will be handed to an email adapter in a later step.
     void rawToken;
     return invitation;
+  }
+
+  async list(actor: AuthenticatedUser) {
+    return this.prisma.administrativeInvitation.findMany({
+      where: { universityId: actor.universityId },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        status: true,
+        expiresAt: true,
+        acceptedAt: true,
+        createdAt: true,
+      },
+    });
+  }
+
+  async revoke(actor: AuthenticatedUser, invitationId: string) {
+    const invitation = await this.prisma.administrativeInvitation.findFirst({
+      where: {
+        id: invitationId,
+        universityId: actor.universityId,
+        status: InvitationStatus.PENDING,
+      },
+      select: { id: true },
+    });
+
+    if (!invitation) {
+      throw new NotFoundException('Pending invitation not found');
+    }
+
+    return this.prisma.administrativeInvitation.update({
+      where: { id: invitation.id },
+      data: { status: InvitationStatus.REVOKED },
+      select: { id: true, email: true, role: true, status: true },
+    });
   }
 }

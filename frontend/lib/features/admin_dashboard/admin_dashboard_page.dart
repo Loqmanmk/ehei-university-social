@@ -11,6 +11,8 @@ import '../class_management/class_management_page.dart';
 import '../class_management/class_management_repository.dart';
 import '../user_management/user_management_page.dart';
 import '../user_management/user_management_repository.dart';
+import '../invitation_management/invitation_management_page.dart';
+import '../invitation_management/invitation_management_repository.dart';
 
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({
@@ -19,6 +21,7 @@ class AdminDashboardPage extends StatefulWidget {
     required this.filiereRepository,
     required this.classRepository,
     required this.userRepository,
+    required this.invitationRepository,
     super.key,
   });
 
@@ -27,6 +30,7 @@ class AdminDashboardPage extends StatefulWidget {
   final FiliereManagementRepository filiereRepository;
   final ClassManagementRepository classRepository;
   final UserManagementRepository userRepository;
+  final InvitationManagementRepository invitationRepository;
 
   @override
   State<AdminDashboardPage> createState() => _AdminDashboardPageState();
@@ -75,6 +79,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               filiereRepository: widget.filiereRepository,
               classRepository: widget.classRepository,
               userRepository: widget.userRepository,
+              invitationRepository: widget.invitationRepository,
             );
           },
         ),
@@ -90,6 +95,7 @@ class _DashboardContent extends StatelessWidget {
     required this.filiereRepository,
     required this.classRepository,
     required this.userRepository,
+    required this.invitationRepository,
   });
 
   final AdminDashboard dashboard;
@@ -97,6 +103,7 @@ class _DashboardContent extends StatelessWidget {
   final FiliereManagementRepository filiereRepository;
   final ClassManagementRepository classRepository;
   final UserManagementRepository userRepository;
+  final InvitationManagementRepository invitationRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -165,6 +172,20 @@ class _DashboardContent extends StatelessWidget {
           },
           icon: const Icon(Icons.people_alt_outlined),
           label: const Text('Gérer les utilisateurs'),
+        ),
+        const SizedBox(height: 20),
+        OutlinedButton.icon(
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => InvitationManagementPage(
+                  repository: invitationRepository,
+                ),
+              ),
+            );
+          },
+          icon: const Icon(Icons.mark_email_unread_outlined),
+          label: const Text('Gérer les invitations'),
         ),
         const SizedBox(height: 20),
         LayoutBuilder(

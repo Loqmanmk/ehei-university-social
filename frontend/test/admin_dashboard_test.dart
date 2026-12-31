@@ -11,6 +11,8 @@ import 'package:university_social/features/user_management/user_management.dart'
 import 'package:university_social/features/user_management/user_management_repository.dart';
 import 'package:university_social/features/university_management/university_management.dart';
 import 'package:university_social/features/university_management/university_management_repository.dart';
+import 'package:university_social/features/invitation_management/invitation_management.dart';
+import 'package:university_social/features/invitation_management/invitation_management_repository.dart';
 
 class _FakeAdminDashboardRepository implements AdminDashboardRepository {
   @override
@@ -41,6 +43,25 @@ class _FakeUniversityManagementRepository
   @override
   Future<UniversityProfile> updateName(String name) async =>
       UniversityProfile(id: 'university-1', name: name, status: 'ACTIVE');
+}
+
+class _FakeInvitationManagementRepository
+    implements InvitationManagementRepository {
+  @override
+  Future<List<AdministrativeInvitation>> list() async => const [];
+
+  @override
+  Future<AdministrativeInvitation> create({
+    required String email,
+    required String role,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<AdministrativeInvitation> revoke(String id) {
+    throw UnimplementedError();
+  }
 }
 
 class _FakeFiliereManagementRepository implements FiliereManagementRepository {
@@ -119,6 +140,7 @@ void main() {
           filiereRepository: _FakeFiliereManagementRepository(),
           classRepository: _FakeClassManagementRepository(),
           userRepository: _FakeUserManagementRepository(),
+          invitationRepository: _FakeInvitationManagementRepository(),
         ),
       ),
     );
