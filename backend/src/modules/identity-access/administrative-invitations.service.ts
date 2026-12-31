@@ -1,13 +1,21 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InvitationStatus, UserRole } from '@prisma/client';
 import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../../database/prisma.service';
 import { AuthenticatedUser } from './authenticated-user';
 import { CreateAdministrativeInvitationDto } from './dto/create-administrative-invitation.dto';
+import { InvitationEmailService } from './invitation-email.service';
 
 @Injectable()
 export class AdministrativeInvitationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly email?: InvitationEmailService,
+  ) {}
 
   async create(
     actor: AuthenticatedUser,
@@ -59,8 +67,24 @@ export class AdministrativeInvitationsService {
       select: { id: true, email: true, role: true, expiresAt: true },
     });
 
-    // The raw token will be handed to an email adapter in a later step.
-    void rawToken;
+    try {
+      if (!this.email) {
+        throw new BadRequestException('Invitation email delivery is unavailable');
+      }
+      await this.email.sendInvitation({
+        email,
+        role: input.role,
+        token: rawToken,
+        expiresAt,
+      });
+    } catch (error) {
+      await this.prisma.administrativeInvitation.update({
+        where: { id: invitation.id },
+        data: { status: InvitationStatus.REVOKED },
+      });
+      throw error;
+    }
+
     return invitation;
   }
 
