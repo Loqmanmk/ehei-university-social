@@ -7,18 +7,22 @@ import '../university_management/university_management_page.dart';
 import '../university_management/university_management_repository.dart';
 import '../filiere_management/filiere_management_page.dart';
 import '../filiere_management/filiere_management_repository.dart';
+import '../class_management/class_management_page.dart';
+import '../class_management/class_management_repository.dart';
 
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({
     required this.repository,
     required this.universityRepository,
     required this.filiereRepository,
+    required this.classRepository,
     super.key,
   });
 
   final AdminDashboardRepository repository;
   final UniversityManagementRepository universityRepository;
   final FiliereManagementRepository filiereRepository;
+  final ClassManagementRepository classRepository;
 
   @override
   State<AdminDashboardPage> createState() => _AdminDashboardPageState();
@@ -65,6 +69,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               dashboard: dashboard,
               universityRepository: widget.universityRepository,
               filiereRepository: widget.filiereRepository,
+              classRepository: widget.classRepository,
             );
           },
         ),
@@ -78,11 +83,13 @@ class _DashboardContent extends StatelessWidget {
     required this.dashboard,
     required this.universityRepository,
     required this.filiereRepository,
+    required this.classRepository,
   });
 
   final AdminDashboard dashboard;
   final UniversityManagementRepository universityRepository;
   final FiliereManagementRepository filiereRepository;
+  final ClassManagementRepository classRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -126,6 +133,19 @@ class _DashboardContent extends StatelessWidget {
           },
           icon: const Icon(Icons.account_tree_outlined),
           label: const Text('Gérer les filières'),
+        ),
+        const SizedBox(height: 20),
+        OutlinedButton.icon(
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    ClassManagementPage(repository: classRepository),
+              ),
+            );
+          },
+          icon: const Icon(Icons.class_outlined),
+          label: const Text('Gérer les classes'),
         ),
         const SizedBox(height: 20),
         LayoutBuilder(

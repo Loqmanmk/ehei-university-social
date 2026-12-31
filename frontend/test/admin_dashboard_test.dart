@@ -5,6 +5,8 @@ import 'package:university_social/features/admin_dashboard/admin_dashboard_page.
 import 'package:university_social/features/admin_dashboard/admin_dashboard_repository.dart';
 import 'package:university_social/features/filiere_management/filiere_management.dart';
 import 'package:university_social/features/filiere_management/filiere_management_repository.dart';
+import 'package:university_social/features/class_management/class_management.dart';
+import 'package:university_social/features/class_management/class_management_repository.dart';
 import 'package:university_social/features/university_management/university_management.dart';
 import 'package:university_social/features/university_management/university_management_repository.dart';
 
@@ -59,6 +61,35 @@ class _FakeFiliereManagementRepository implements FiliereManagementRepository {
   }
 }
 
+class _FakeClassManagementRepository implements ClassManagementRepository {
+  @override
+  Future<List<ManagedClass>> list() async => const [];
+
+  @override
+  Future<ClassManagementOptions> options() async =>
+      const ClassManagementOptions(filieres: [], professors: []);
+
+  @override
+  Future<ManagedClass> create({
+    required String name,
+    required String code,
+    required String academicYear,
+    required String filiereId,
+    required String professorAdminId,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<ManagedClass> update({
+    required String id,
+    String? name,
+    String? code,
+    String? academicYear,
+    String? filiereId,
+    String? professorAdminId,
+    String? status,
+  }) => throw UnimplementedError();
+}
+
 void main() {
   testWidgets('renders administrator dashboard statistics', (tester) async {
     await tester.pumpWidget(
@@ -67,6 +98,7 @@ void main() {
           repository: _FakeAdminDashboardRepository(),
           universityRepository: _FakeUniversityManagementRepository(),
           filiereRepository: _FakeFiliereManagementRepository(),
+          classRepository: _FakeClassManagementRepository(),
         ),
       ),
     );
