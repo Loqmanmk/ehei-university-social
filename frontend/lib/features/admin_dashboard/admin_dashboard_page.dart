@@ -9,6 +9,8 @@ import '../filiere_management/filiere_management_page.dart';
 import '../filiere_management/filiere_management_repository.dart';
 import '../class_management/class_management_page.dart';
 import '../class_management/class_management_repository.dart';
+import '../user_management/user_management_page.dart';
+import '../user_management/user_management_repository.dart';
 
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({
@@ -16,6 +18,7 @@ class AdminDashboardPage extends StatefulWidget {
     required this.universityRepository,
     required this.filiereRepository,
     required this.classRepository,
+    required this.userRepository,
     super.key,
   });
 
@@ -23,6 +26,7 @@ class AdminDashboardPage extends StatefulWidget {
   final UniversityManagementRepository universityRepository;
   final FiliereManagementRepository filiereRepository;
   final ClassManagementRepository classRepository;
+  final UserManagementRepository userRepository;
 
   @override
   State<AdminDashboardPage> createState() => _AdminDashboardPageState();
@@ -70,6 +74,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               universityRepository: widget.universityRepository,
               filiereRepository: widget.filiereRepository,
               classRepository: widget.classRepository,
+              userRepository: widget.userRepository,
             );
           },
         ),
@@ -84,12 +89,14 @@ class _DashboardContent extends StatelessWidget {
     required this.universityRepository,
     required this.filiereRepository,
     required this.classRepository,
+    required this.userRepository,
   });
 
   final AdminDashboard dashboard;
   final UniversityManagementRepository universityRepository;
   final FiliereManagementRepository filiereRepository;
   final ClassManagementRepository classRepository;
+  final UserManagementRepository userRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +153,18 @@ class _DashboardContent extends StatelessWidget {
           },
           icon: const Icon(Icons.class_outlined),
           label: const Text('Gérer les classes'),
+        ),
+        const SizedBox(height: 20),
+        OutlinedButton.icon(
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => UserManagementPage(repository: userRepository),
+              ),
+            );
+          },
+          icon: const Icon(Icons.people_alt_outlined),
+          label: const Text('Gérer les utilisateurs'),
         ),
         const SizedBox(height: 20),
         LayoutBuilder(

@@ -7,6 +7,8 @@ import 'package:university_social/features/filiere_management/filiere_management
 import 'package:university_social/features/filiere_management/filiere_management_repository.dart';
 import 'package:university_social/features/class_management/class_management.dart';
 import 'package:university_social/features/class_management/class_management_repository.dart';
+import 'package:university_social/features/user_management/user_management.dart';
+import 'package:university_social/features/user_management/user_management_repository.dart';
 import 'package:university_social/features/university_management/university_management.dart';
 import 'package:university_social/features/university_management/university_management_repository.dart';
 
@@ -90,6 +92,23 @@ class _FakeClassManagementRepository implements ClassManagementRepository {
   }) => throw UnimplementedError();
 }
 
+class _FakeUserManagementRepository implements UserManagementRepository {
+  @override
+  Future<List<ManagedUser>> list({
+    String? query,
+    String? role,
+    String? status,
+  }) async => const [];
+
+  @override
+  Future<ManagedUser> updateStatus({
+    required String id,
+    required String status,
+  }) {
+    throw UnimplementedError();
+  }
+}
+
 void main() {
   testWidgets('renders administrator dashboard statistics', (tester) async {
     await tester.pumpWidget(
@@ -99,6 +118,7 @@ void main() {
           universityRepository: _FakeUniversityManagementRepository(),
           filiereRepository: _FakeFiliereManagementRepository(),
           classRepository: _FakeClassManagementRepository(),
+          userRepository: _FakeUserManagementRepository(),
         ),
       ),
     );

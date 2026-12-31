@@ -9,6 +9,7 @@ import 'features/admin_dashboard/admin_dashboard_page.dart';
 import 'features/admin_dashboard/admin_dashboard_repository.dart';
 import 'features/auth/oidc_auth_repository.dart';
 import 'features/class_management/class_management_repository.dart';
+import 'features/user_management/user_management_repository.dart';
 import 'features/filiere_management/filiere_management_repository.dart';
 import 'features/class_feed/class_post.dart';
 import 'features/class_feed/class_posts_repository.dart';
@@ -96,6 +97,8 @@ class _AuthGateState extends State<AuthGate> {
       ApiFiliereManagementRepository(_apiClient);
   late final ClassManagementRepository _classManagementRepository =
       ApiClassManagementRepository(_apiClient);
+  late final UserManagementRepository _userManagementRepository =
+      ApiUserManagementRepository(_apiClient);
   late final MessagingRealtimeClient _realtimeClient = MessagingRealtimeClient(
     apiBaseUrl: _config.apiBaseUrl,
     sessionStore: _sessionStore,
@@ -148,6 +151,7 @@ class _AuthGateState extends State<AuthGate> {
             universityManagementRepository: _universityManagementRepository,
             filiereManagementRepository: _filiereManagementRepository,
             classManagementRepository: _classManagementRepository,
+            userManagementRepository: _userManagementRepository,
           );
         }
         return LoginPage(
@@ -316,6 +320,7 @@ class HomeShell extends StatefulWidget {
     required this.universityManagementRepository,
     required this.filiereManagementRepository,
     required this.classManagementRepository,
+    required this.userManagementRepository,
     super.key,
   });
 
@@ -334,6 +339,7 @@ class HomeShell extends StatefulWidget {
   final UniversityManagementRepository universityManagementRepository;
   final FiliereManagementRepository filiereManagementRepository;
   final ClassManagementRepository classManagementRepository;
+  final UserManagementRepository userManagementRepository;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -381,6 +387,7 @@ class _HomeShellState extends State<HomeShell> {
               universityRepository: widget.universityManagementRepository,
               filiereRepository: widget.filiereManagementRepository,
               classRepository: widget.classManagementRepository,
+              userRepository: widget.userManagementRepository,
             ),
           ),
         );
