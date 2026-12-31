@@ -1,6 +1,7 @@
 stages:
   - test
   - build
+  - migrate
 
 default:
   interruptible: true
@@ -35,6 +36,52 @@ backend:build:
     - cd backend
     - npm ci --cache .npm --prefer-offline
     - npm run build
+
+backend:migrate:staging:
+  image: node:22-bookworm
+  stage: migrate
+  needs: [backend:build]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - backend/prisma/**/*
+        - backend/package-lock.json
+        - .gitlab-ci.yml
+  when: manual
+  allow_failure: false
+  environment:
+    name: staging
+  resource_group: staging-database
+  script:
+    - test -n "$STAGING_DATABASE_URL"
+    - cd backend
+    - npm ci --cache .npm --prefer-offline
+    - DATABASE_URL="$STAGING_DATABASE_URL" npm run db:validate
+    - DATABASE_URL="$STAGING_DATABASE_URL" npm run db:migrate:deploy
+    - DATABASE_URL="$STAGING_DATABASE_URL" npm run db:migrate:status
+
+backend:migrate:production:
+  image: node:22-bookworm
+  stage: migrate
+  needs: [backend:migrate:staging]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - backend/prisma/**/*
+        - backend/package-lock.json
+        - .gitlab-ci.yml
+  when: manual
+  allow_failure: false
+  environment:
+    name: production
+  resource_group: production-database
+  script:
+    - test -n "$PRODUCTION_DATABASE_URL"
+    - cd backend
+    - npm ci --cache .npm --prefer-offline
+    - DATABASE_URL="$PRODUCTION_DATABASE_URL" npm run db:validate
+    - DATABASE_URL="$PRODUCTION_DATABASE_URL" npm run db:migrate:deploy
+    - DATABASE_URL="$PRODUCTION_DATABASE_URL" npm run db:migrate:status
 
 frontend:test:
   image: ghcr.io/cirruslabs/flutter:stable
