@@ -5,16 +5,20 @@ import 'admin_dashboard.dart';
 import 'admin_dashboard_repository.dart';
 import '../university_management/university_management_page.dart';
 import '../university_management/university_management_repository.dart';
+import '../filiere_management/filiere_management_page.dart';
+import '../filiere_management/filiere_management_repository.dart';
 
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({
     required this.repository,
     required this.universityRepository,
+    required this.filiereRepository,
     super.key,
   });
 
   final AdminDashboardRepository repository;
   final UniversityManagementRepository universityRepository;
+  final FiliereManagementRepository filiereRepository;
 
   @override
   State<AdminDashboardPage> createState() => _AdminDashboardPageState();
@@ -60,6 +64,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             return _DashboardContent(
               dashboard: dashboard,
               universityRepository: widget.universityRepository,
+              filiereRepository: widget.filiereRepository,
             );
           },
         ),
@@ -72,10 +77,12 @@ class _DashboardContent extends StatelessWidget {
   const _DashboardContent({
     required this.dashboard,
     required this.universityRepository,
+    required this.filiereRepository,
   });
 
   final AdminDashboard dashboard;
   final UniversityManagementRepository universityRepository;
+  final FiliereManagementRepository filiereRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -106,6 +113,19 @@ class _DashboardContent extends StatelessWidget {
           },
           icon: const Icon(Icons.edit_outlined),
           label: const Text('Gérer les informations de l’université'),
+        ),
+        const SizedBox(height: 20),
+        OutlinedButton.icon(
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    FiliereManagementPage(repository: filiereRepository),
+              ),
+            );
+          },
+          icon: const Icon(Icons.account_tree_outlined),
+          label: const Text('Gérer les filières'),
         ),
         const SizedBox(height: 20),
         LayoutBuilder(

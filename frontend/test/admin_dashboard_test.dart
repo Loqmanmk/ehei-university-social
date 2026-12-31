@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:university_social/features/admin_dashboard/admin_dashboard.dart';
 import 'package:university_social/features/admin_dashboard/admin_dashboard_page.dart';
 import 'package:university_social/features/admin_dashboard/admin_dashboard_repository.dart';
+import 'package:university_social/features/filiere_management/filiere_management.dart';
+import 'package:university_social/features/filiere_management/filiere_management_repository.dart';
 import 'package:university_social/features/university_management/university_management.dart';
 import 'package:university_social/features/university_management/university_management_repository.dart';
 
@@ -37,6 +39,26 @@ class _FakeUniversityManagementRepository
       UniversityProfile(id: 'university-1', name: name, status: 'ACTIVE');
 }
 
+class _FakeFiliereManagementRepository implements FiliereManagementRepository {
+  @override
+  Future<List<FiliereSummary>> list() async => const [];
+
+  @override
+  Future<FiliereSummary> create({required String name, required String code}) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<FiliereSummary> update({
+    required String id,
+    String? name,
+    String? code,
+    String? status,
+  }) {
+    throw UnimplementedError();
+  }
+}
+
 void main() {
   testWidgets('renders administrator dashboard statistics', (tester) async {
     await tester.pumpWidget(
@@ -44,6 +66,7 @@ void main() {
         home: AdminDashboardPage(
           repository: _FakeAdminDashboardRepository(),
           universityRepository: _FakeUniversityManagementRepository(),
+          filiereRepository: _FakeFiliereManagementRepository(),
         ),
       ),
     );
