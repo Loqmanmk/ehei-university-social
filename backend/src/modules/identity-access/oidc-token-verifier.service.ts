@@ -30,10 +30,15 @@ export class OidcTokenVerifierService {
         throw new UnauthorizedException('Required identity claims are missing');
       }
 
+      const email = payload.email.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        throw new UnauthorizedException('Invalid email claim');
+      }
+
       return {
         id: payload.sub,
         universityId: payload.university_id,
-        email: payload.email,
+        email,
       };
     } catch {
       throw new UnauthorizedException('Invalid access token');

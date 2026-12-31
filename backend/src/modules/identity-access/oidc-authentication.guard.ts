@@ -17,9 +17,7 @@ export class OidcAuthenticationGuard implements CanActivate {
       Request & AuthenticatedRequest
     >();
     const authorization = request.header('authorization');
-    const token = authorization?.startsWith('Bearer ')
-      ? authorization.slice('Bearer '.length).trim()
-      : undefined;
+    const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1].trim();
 
     if (!token) {
       throw new UnauthorizedException('Bearer token is required');
