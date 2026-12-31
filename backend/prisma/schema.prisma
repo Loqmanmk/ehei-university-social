@@ -64,11 +64,26 @@ model User {
   enrollments           ClassEnrollment[]
   createdInvitations    AdministrativeInvitation[] @relation("InvitationCreatedBy")
   acceptedInvitation    AdministrativeInvitation? @relation("InvitationAcceptedBy")
+  deviceTokens          DeviceToken[]
   createdAt             DateTime                  @default(now())
   updatedAt             DateTime                  @updatedAt
 
   @@unique([universityId, email])
   @@index([universityId, role, status])
+}
+
+model DeviceToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String
+  platform  String
+  lastSeenAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, token])
+  @@index([userId, platform])
 }
 
 model Filiere {

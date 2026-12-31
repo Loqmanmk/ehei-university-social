@@ -17,6 +17,8 @@ class PushNotificationService {
 
   final DeviceTokenRepository _tokens;
   StreamSubscription<String>? _tokenSubscription;
+  StreamSubscription<RemoteMessage>? _foregroundSubscription;
+  StreamSubscription<RemoteMessage>? _openedSubscription;
   String? _registeredToken;
 
   Future<void> initialize() async {
@@ -34,9 +36,19 @@ class PushNotificationService {
     );
     if (settings.authorizationStatus == AuthorizationStatus.denied) return;
 
+    _foregroundSubscription = FirebaseMessaging.onMessage.listen(_handleMessage);
+    _openedSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
+      _handleMessage,
+    );
+
     if (Platform.isIOS && await messaging.getAPNSToken() == null) return;
     _tokenSubscription = messaging.onRegistered.listen(_register);
     await messaging.register();
+  }
+
+  void _handleMessage(RemoteMessage message) {
+    // Navigation can be added when notification routes are introduced. The
+    // subscription keeps foreground/opened messages handled by the app.
   }
 
   Future<void> _register(String? token) async {
@@ -48,6 +60,10 @@ class PushNotificationService {
 
   Future<void> dispose() async {
     await _tokenSubscription?.cancel();
+    await _foregroundSubscription?.cancel();
+    await _openedSubscription?.cancel();
     _tokenSubscription = null;
+    _foregroundSubscription = null;
+    _openedSubscription = null;
   }
 }
