@@ -24,6 +24,19 @@ backend:test:
     - npm ci --cache .npm --prefer-offline
     - npm test -- --runInBand --no-cache
 
+backend:e2e:
+  image: node:22-bookworm
+  stage: test
+  needs: [backend:test]
+  rules:
+    - changes:
+        - backend/**
+        - .gitlab-ci.yml
+  script:
+    - cd backend
+    - npm ci --cache .npm --prefer-offline
+    - npm run test:e2e -- --runInBand --no-cache
+
 backend:build:
   image: node:22-bookworm
   stage: build
