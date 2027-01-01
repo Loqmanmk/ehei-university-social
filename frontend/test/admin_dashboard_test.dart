@@ -144,11 +144,17 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('EHEI University'), findsOneWidget);
     expect(find.text('120'), findsOneWidget);
     expect(find.text('Étudiants'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Filières actives'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Filières actives'), findsOneWidget);
   });
 }

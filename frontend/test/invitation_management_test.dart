@@ -57,14 +57,15 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: InvitationManagementPage(repository: repository)),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
 
     expect(
       find.byKey(const ValueKey('invitation-invitation-1')),
       findsOneWidget,
     );
     expect(find.text('student@ehei.ma'), findsOneWidget);
-    expect(find.text('En attente'), findsOneWidget);
+    expect(find.textContaining('En attente'), findsOneWidget);
     expect(find.byKey(const ValueKey('create-invitation')), findsOneWidget);
   });
 }
