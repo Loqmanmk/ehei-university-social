@@ -56,6 +56,7 @@ class _InvitationManagementPageState extends State<InvitationManagementPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Invitations administratives')),
       floatingActionButton: FloatingActionButton.extended(
+        key: const ValueKey('create-invitation'),
         onPressed: _openCreate,
         icon: const Icon(Icons.add),
         label: const Text('Nouvelle invitation'),
@@ -145,7 +146,11 @@ class _InvitationFormState extends State<_InvitationForm> {
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(initialValue: _role, decoration: const InputDecoration(labelText: 'Rôle'), items: const [DropdownMenuItem(value: 'STUDENT', child: Text('Étudiant')), DropdownMenuItem(value: 'PROFESSOR', child: Text('Professeur'))], onChanged: (value) { if (value != null) setState(() => _role = value); }),
               const SizedBox(height: 18),
-              FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Envoi…' : 'Envoyer l’invitation')),
+              FilledButton(
+                key: const ValueKey('submit-invitation'),
+                onPressed: _saving ? null : _save,
+                child: Text(_saving ? 'Envoi…' : 'Envoyer l’invitation'),
+              ),
             ],
           ),
         ),

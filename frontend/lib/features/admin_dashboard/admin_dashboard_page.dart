@@ -271,6 +271,7 @@ class _DashboardContent extends StatelessWidget {
           const Card(
             elevation: 0,
             child: ListTile(
+              key: ValueKey('empty-recent-invitations'),
               leading: Icon(Icons.inbox_outlined),
               title: Text('Aucune invitation récente'),
               subtitle: Text('Les nouvelles invitations apparaîtront ici.'),

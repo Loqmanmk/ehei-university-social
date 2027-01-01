@@ -150,11 +150,13 @@ void main() {
     expect(find.text('120'), findsOneWidget);
     expect(find.text('Étudiants'), findsOneWidget);
     expect(find.text('Filières actives'), findsOneWidget);
+    final emptyInvitations =
+        find.byKey(const ValueKey('empty-recent-invitations'));
     await tester.scrollUntilVisible(
-      find.text('Aucune invitation récente'),
+      emptyInvitations,
       500,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(ListView).first,
     );
-    expect(find.text('Aucune invitation récente'), findsOneWidget);
+    expect(emptyInvitations, findsOneWidget);
   });
 }

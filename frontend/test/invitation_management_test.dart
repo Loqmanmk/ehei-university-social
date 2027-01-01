@@ -54,10 +54,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Aucune invitation.'), findsOneWidget);
-    await tester.tap(find.text('Nouvelle invitation'));
+    await tester.tap(find.byKey(const ValueKey('create-invitation')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), 'student@ehei.ma');
-    await tester.tap(find.text('Envoyer l’invitation'));
+    await tester.ensureVisible(find.byKey(const ValueKey('submit-invitation')));
+    await tester.tap(find.byKey(const ValueKey('submit-invitation')));
     await tester.pumpAndSettle();
 
     expect(find.text('student@ehei.ma'), findsOneWidget);
