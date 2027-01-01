@@ -11,7 +11,6 @@ import 'features/auth/oidc_auth_repository.dart';
 import 'features/class_management/class_management_repository.dart';
 import 'features/user_management/user_management_repository.dart';
 import 'features/invitation_management/invitation_management_repository.dart';
-import 'features/invitation_management/invitation_management_page.dart';
 import 'features/filiere_management/filiere_management_repository.dart';
 import 'features/class_feed/class_post.dart';
 import 'features/class_feed/class_posts_repository.dart';
