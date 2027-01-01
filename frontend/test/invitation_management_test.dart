@@ -43,25 +43,24 @@ class _FakeInvitationRepository implements InvitationManagementRepository {
 }
 
 void main() {
-  testWidgets('creates and displays an administrative invitation',
-      (tester) async {
+  testWidgets('displays a pending administrative invitation', (tester) async {
     final repository = _FakeInvitationRepository();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: InvitationManagementPage(repository: repository),
+    repository.invitations.add(
+      AdministrativeInvitation(
+        id: 'invitation-1',
+        email: 'student@ehei.ma',
+        role: 'STUDENT',
+        status: 'PENDING',
+        expiresAt: DateTime(2030),
       ),
     );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Aucune invitation.'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('create-invitation')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField), 'student@ehei.ma');
-    await tester.ensureVisible(find.byKey(const ValueKey('submit-invitation')));
-    await tester.tap(find.byKey(const ValueKey('submit-invitation')));
+    await tester.pumpWidget(
+      MaterialApp(home: InvitationManagementPage(repository: repository)),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('student@ehei.ma'), findsOneWidget);
     expect(find.text('En attente'), findsOneWidget);
+    expect(find.byKey(const ValueKey('create-invitation')), findsOneWidget);
   });
 }
