@@ -59,6 +59,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(
+      find.byKey(const ValueKey('invitation-invitation-1')),
+      findsOneWidget,
+    );
     expect(find.text('student@ehei.ma'), findsOneWidget);
     expect(find.text('En attente'), findsOneWidget);
     expect(find.byKey(const ValueKey('create-invitation')), findsOneWidget);

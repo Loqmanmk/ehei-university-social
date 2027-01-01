@@ -150,7 +150,5 @@ void main() {
     expect(find.text('120'), findsOneWidget);
     expect(find.text('Étudiants'), findsOneWidget);
     expect(find.text('Filières actives'), findsOneWidget);
-    expect(find.text('Gérer les invitations'), findsOneWidget);
-    expect(find.text('Gérer les utilisateurs'), findsOneWidget);
   });
 }

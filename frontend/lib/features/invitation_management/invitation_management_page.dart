@@ -9,7 +9,8 @@ class InvitationManagementPage extends StatefulWidget {
   final InvitationManagementRepository repository;
 
   @override
-  State<InvitationManagementPage> createState() => _InvitationManagementPageState();
+  State<InvitationManagementPage> createState() =>
+      _InvitationManagementPageState();
 }
 
 class _InvitationManagementPageState extends State<InvitationManagementPage> {
@@ -23,7 +24,9 @@ class _InvitationManagementPageState extends State<InvitationManagementPage> {
 
   Future<void> _reload() async {
     final future = widget.repository.list();
-    setState(() { _invitationsFuture = future; });
+    setState(() {
+      _invitationsFuture = future;
+    });
     await future;
   }
 
@@ -36,7 +39,8 @@ class _InvitationManagementPageState extends State<InvitationManagementPage> {
     if (result != true || !mounted) return;
     await _reload();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invitation créée.')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Invitation créée.')));
   }
 
   Future<void> _revoke(AdministrativeInvitation invitation) async {
@@ -44,10 +48,13 @@ class _InvitationManagementPageState extends State<InvitationManagementPage> {
       await widget.repository.revoke(invitation.id);
       await _reload();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invitation révoquée.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Invitation révoquée.')));
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Impossible de révoquer l’invitation.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Impossible de révoquer l’invitation.')),
+      );
     }
   }
 
@@ -66,10 +73,23 @@ class _InvitationManagementPageState extends State<InvitationManagementPage> {
         child: FutureBuilder<List<AdministrativeInvitation>>(
           future: _invitationsFuture,
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-            if (snapshot.hasError) return Center(child: FilledButton.icon(onPressed: _reload, icon: const Icon(Icons.refresh), label: const Text('Réessayer')));
-            final invitations = snapshot.data ?? const <AdministrativeInvitation>[];
-            if (invitations.isEmpty) return const Center(child: Text('Aucune invitation.'));
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return Center(
+                child: FilledButton.icon(
+                  onPressed: _reload,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Réessayer'),
+                ),
+              );
+            }
+            final invitations =
+                snapshot.data ?? const <AdministrativeInvitation>[];
+            if (invitations.isEmpty) {
+              return const Center(child: Text('Aucune invitation.'));
+            }
             return ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
@@ -80,11 +100,23 @@ class _InvitationManagementPageState extends State<InvitationManagementPage> {
                 return Card(
                   elevation: 0,
                   child: ListTile(
-                    leading: const CircleAvatar(child: Icon(Icons.mail_outline)),
-                    title: Text(invitation.email, style: const TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: Text('${_roleLabel(invitation.role)} · ${_statusLabel(invitation.status)}'),
+                    key: ValueKey('invitation-${invitation.id}'),
+                    leading: const CircleAvatar(
+                      child: Icon(Icons.mail_outline),
+                    ),
+                    title: Text(
+                      invitation.email,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: Text(
+                      '${_roleLabel(invitation.role)} · ${_statusLabel(invitation.status)}',
+                    ),
                     trailing: invitation.status == 'PENDING'
-                        ? IconButton(onPressed: () => _revoke(invitation), icon: const Icon(Icons.cancel_outlined), tooltip: 'Révoquer')
+                        ? IconButton(
+                            onPressed: () => _revoke(invitation),
+                            icon: const Icon(Icons.cancel_outlined),
+                            tooltip: 'Révoquer',
+                          )
                         : null,
                   ),
                 );
@@ -96,8 +128,18 @@ class _InvitationManagementPageState extends State<InvitationManagementPage> {
     );
   }
 
-  String _roleLabel(String role) => role == 'STUDENT' ? 'Étudiant' : role == 'PROFESSOR' ? 'Professeur' : role;
-  String _statusLabel(String status) => status == 'PENDING' ? 'En attente' : status == 'ACCEPTED' ? 'Acceptée' : status == 'REVOKED' ? 'Révoquée' : status;
+  String _roleLabel(String role) => role == 'STUDENT'
+      ? 'Étudiant'
+      : role == 'PROFESSOR'
+      ? 'Professeur'
+      : role;
+  String _statusLabel(String status) => status == 'PENDING'
+      ? 'En attente'
+      : status == 'ACCEPTED'
+      ? 'Acceptée'
+      : status == 'REVOKED'
+      ? 'Révoquée'
+      : status;
 }
 
 class _InvitationForm extends StatefulWidget {
@@ -115,17 +157,25 @@ class _InvitationFormState extends State<_InvitationForm> {
   bool _saving = false;
 
   @override
-  void dispose() { _emailController.dispose(); super.dispose(); }
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate() || _saving) return;
     setState(() => _saving = true);
     try {
-      await widget.repository.create(email: _emailController.text.trim(), role: _role);
+      await widget.repository.create(
+        email: _emailController.text.trim(),
+        role: _role,
+      );
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Impossible de créer l’invitation.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Impossible de créer l’invitation.')),
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -133,26 +183,52 @@ class _InvitationFormState extends State<_InvitationForm> {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(left: 20, right: 20, top: 20, bottom: MediaQuery.viewInsetsOf(context).bottom + 20),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Nouvelle invitation', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 16),
-              TextFormField(controller: _emailController, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Adresse e-mail'), validator: (value) => value != null && value.contains('@') ? null : 'Adresse e-mail invalide.'),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(initialValue: _role, decoration: const InputDecoration(labelText: 'Rôle'), items: const [DropdownMenuItem(value: 'STUDENT', child: Text('Étudiant')), DropdownMenuItem(value: 'PROFESSOR', child: Text('Professeur'))], onChanged: (value) { if (value != null) setState(() => _role = value); }),
-              const SizedBox(height: 18),
-              FilledButton(
-                key: const ValueKey('submit-invitation'),
-                onPressed: _saving ? null : _save,
-                child: Text(_saving ? 'Envoi…' : 'Envoyer l’invitation'),
-              ),
-            ],
+    padding: EdgeInsets.only(
+      left: 20,
+      right: 20,
+      top: 20,
+      bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
+    ),
+    child: Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Nouvelle invitation',
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
-        ),
-      );
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(labelText: 'Adresse e-mail'),
+            validator: (value) => value != null && value.contains('@')
+                ? null
+                : 'Adresse e-mail invalide.',
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: _role,
+            decoration: const InputDecoration(labelText: 'Rôle'),
+            items: const [
+              DropdownMenuItem(value: 'STUDENT', child: Text('Étudiant')),
+              DropdownMenuItem(value: 'PROFESSOR', child: Text('Professeur')),
+            ],
+            onChanged: (value) {
+              if (value != null) setState(() => _role = value);
+            },
+          ),
+          const SizedBox(height: 18),
+          FilledButton(
+            key: const ValueKey('submit-invitation'),
+            onPressed: _saving ? null : _save,
+            child: Text(_saving ? 'Envoi…' : 'Envoyer l’invitation'),
+          ),
+        ],
+      ),
+    ),
+  );
 }
